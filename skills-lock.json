@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "astropy": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "11c3b1260b2df460e500fbad4a145cdb77c65e4f2127ceebd0a9c11f772cac2e",
+      "skillPath": "skills/astropy/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "jupyter-notebook": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1c916a3da1adb570021712959aa51f992ed8f9c1de50b79f5eca43fffb0a2c4e",
+      "skillPath": "skills/.curated/jupyter-notebook/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "modern-python": {
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "computedHash": "6f78e1948cc291dfc71672a87f83a02de3cec01545ed289312ce432d129ec00b",
+      "skillPath": "plugins/modern-python/skills/modern-python/SKILL.md",
+      "source": "trailofbits/skills",
+      "sourceType": "github"
+    },
+    "photutils": {
+      "commit": "6e89d9e8c84188050bd50c420e48b639be484bb9",
+      "computedHash": "6983b99d44655bf1d7328a346133891a2f9eaf781b0133785cbe5afa991d1876",
+      "skillPath": "skills/photutils/SKILL.md",
+      "source": "tondevrel/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "python-clean-code": {
+      "commit": "1b6b3cc1264b8fbe921c65002d05a3bf90ede178",
+      "computedHash": "99150bea17e2026c43047539f7e1245b188d1da06273542947957b5bbae69385",
+      "skillPath": "skills/python/python-clean-code/SKILL.md",
+      "source": "ertugrul-dmr/clean-code-skills",
+      "sourceType": "github"
+    },
+    "python-testing-patterns": {
+      "commit": "01dd4a35b1eda4f95961ff64e0d45e250c1586bb",
+      "computedHash": "8113c05a831d4872c9294b0df26a335c09af423ee2e23d8b9b6817b300d96796",
+      "skillPath": "plugins/python-development/skills/python-testing-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "pytorch-patterns": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "27f10c0703d3673e050b2200d12aafdc1542352a13d5a2ba6511a7fd31e370fd",
+      "skillPath": "skills/pytorch-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "scientific-visualization": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "a9ea119baafe77128193200a93acf35f56ce8c52038253a4bcef4f0da41e7e70",
+      "skillPath": "skills/scientific-visualization/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

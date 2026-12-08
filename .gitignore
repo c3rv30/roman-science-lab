@@ -1,0 +1,30 @@
+# Python environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Scientific data and generated outputs
+data/
+*.fits
+*.fit
+*.fts
+outputs/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+skills/system/

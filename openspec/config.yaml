@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Project: roman-science-lab (Nancy Grace Roman Space Telescope MAST FITS pipeline).
+  Language policy: ALL project artifacts, specifications, proposals, designs, tasks, source code, docstrings, comments, tests, notebooks, documentation, and commit messages MUST be written in English.
+  Runtime targets: Must work seamlessly both locally on macOS (Apple Silicon MPS / CPU with uv, Python >=3.11) and at scale on Google Colab Pro (NVIDIA A100 CUDA).
+  Engineering standards: Strict Clean Code (small focused functions, complete type hints, clear docstrings with units/shapes, named constants, defensive handling of astrophysical FITS edge cases, ruff linting/formatting, fast pytest unit tests using synthetic data and MAST mocks).
+  Architecture: Pragmatic modular separation between I/O boundary (mast_client.py, load_fits_band) and pure numerical/GPU core (image_pipeline.py, source_detector.py) with lightweight parameter injection (e.g., optional device argument). Avoid over-engineered Hexagonal/Onion boilerplate.
+  Git workflow (Gitflow): Permanent main and develop branches. Create dedicated feat/... or fix/... branches from develop, use Conventional Commits in English, and merge back into develop with --no-ff.
+
+rules:
+  proposal:
+    - Write exclusively in English.
+    - Explicitly state what is in scope and out of scope.
+  specs:
+    - Write exclusively in English.
+    - Cover edge cases for FITS layouts, NaN/Inf values, GPU/CPU device fallback, and image boundary cutouts.
+  design:
+    - Write exclusively in English.
+    - Preserve clean separation between network/disk I/O and pure numerical computation.
+  tasks:
+    - Write exclusively in English.
+    - Include unit tests (pytest with synthetic data/mocks) and linting (ruff) verification tasks.
+
+operations:
+  apply:
+    guidance:
+      - Enforce Clean Code, complete type hints, and English-only code and docstrings.
+      - Run uv run ruff check . and uv run pytest after implementing tasks.
+  archive:
+    guidance:
+      - Summarize synced specs and verification outcomes in English before finishing.

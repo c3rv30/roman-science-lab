@@ -161,3 +161,46 @@ Running [scripts/first_light_demo.py](../scripts/first_light_demo.py) against th
 1. **1-pixel mosaic shape drift:** Real drizzled mosaics across filters can differ by a single pixel (`(1163, 1734)` vs. `(1163, 1735)`). Our strict guard clause in `compose_false_color_rgb` caught it immediately instead of silently misaligning channels; cropping to the shared `(min_height, min_width)` bounding box aligns them cleanly.
 2. **Irregular detector footprints & sky pedestal:** Real space mosaics contain large zero-valued borders outside the sensor footprint (~20% of pixels). Subtracting the sky floor estimated *only* over valid (`> 0`) footprint pixels restores deep black space and dramatic Lupton RGB contrast—revealing both stars of the central binary system and a background edge-on spiral galaxy.
 3. **STScI AWS S3 Open Data (`stpubdata`):** When MAST's CAOM SQL API experiences high latency or while Roman public Level 2/3 science images are pending release, STScI's public S3 bucket streams calibrated NASA FITS files at full speed with zero authentication.
+
+![NGC 3132 Lupton Infrared False-Color RGB](figures/first_light_ngc3132_lupton_rgb.png)
+
+| Single-Band `F770W` GPU `asinh` Stretch | Top 16 Detected Sources (4x4 Cutout Gallery) |
+| :---: | :---: |
+| ![NGC 3132 F770W Single-Band GPU Stretch](figures/first_light_single_band_f770w.png) | ![Top 16 Detected Sources 4x4 Cutout Gallery](figures/first_light_cutout_gallery_4x4.png) |
+
+### 4.13. Self-Supervised PyTorch Anomaly Hunting (`anomaly_detector.py`)
+How do you find rare galaxies or cosmic anomalies when nobody has labeled your dataset? A **Convolutional Autoencoder (`CutoutAutoencoder`)** solves this in an unsupervised way:
+1. **Per-cutout `asinh` normalization (`preprocess_cutouts`):** Scales every cutout independently into `[0, 1]` so the neural network learns **shapes** (point stars vs. rings, bars, filaments) instead of raw brightness.
+2. **Bottleneck compression (`(B, 1, S, S) → (B, 16) → (B, 1, S, S)`):** Three stride-2 convolutional layers compress each `64x64` cutout down to just 16 numbers (`latent_dim=16`), then three transposed convolutions reconstruct it. Because the network sees mostly common morphologies during training, it reconstructs typical objects accurately while struggling on rare morphologies.
+3. **Composite Anomaly Score (`score_cutout_anomalies`):** Combines standardized per-cutout MSE reconstruction error ($e_i$) with Euclidean distance from the median latent embedding ($d_i = \|z_i - \operatorname{median}(Z)\|_2$):
+   $$\text{score}_i = 0.5\,z(e_i) + 0.5\,z(d_i)$$
+4. **Real-world lesson on NGC 3132:** Running [scripts/anomaly_hunt_demo.py](../scripts/anomaly_hunt_demo.py) first revealed mosaic edge cliffs and a dead pixel—proving why ML pipelines in astronomy must filter out sensor-footprint borders (`>= 98%` valid interior pixels). Once filtered to interior cutouts, the PyTorch CAE trained in ~10 seconds on Apple Silicon `mps` (`MSE: 0.0838 → 0.0069`) and **unsupervisedly ranked the famous edge-on background spiral galaxy behind NGC 3132 (`x=626, y=768`) as Rank #2 out of 400 real sources**.
+
+![NGC 3132 Top Morphological Anomalies (PyTorch CAE)](figures/anomaly_hunt_ngc3132_top_anomalies.png)
+
+![CutoutAutoencoder MSE Training Curve on MPS](figures/anomaly_hunt_loss_curve.png)
+
+### 4.14. Scaling to Webb's First Deep Field (`SMACS 0723`) & Sky Coordinates (`WCS`)
+Running [scripts/smacs0723_deep_field_hunt.py](../scripts/smacs0723_deep_field_hunt.py) scales the exact same pipeline to a real **311 MB, 11.6-megapixel (`2301 x 5062`) NASA JWST NIRCam `F356W` mosaic of SMACS 0723**. In ~15 seconds on Apple Silicon `mps`, the pipeline detects **6,068 real deep-field sources**, trains `CutoutAutoencoder` (`latent_dim=16`, 25 epochs, `MSE: 0.10424 → 0.01371`) on 800 interior `64x64` cutouts, and converts every top anomaly's pixel centroid into standard astronomical **ICRS `(RA, Dec)`** coordinates using `astropy.wcs.WCS(header).pixel_to_world(x, y)`:
+- **Gravitational lensing arcs:** Rank #3 (`RA=110.79913°, Dec=-73.44807°`, `score=7.11`) and Rank #5 (`RA=110.82314°, Dec=-73.45488°`, `score=4.44`) surface genuine lensed background galaxies bent by the massive foreground galaxy cluster 4.6 billion light-years away.
+- **Galaxy mergers & close pairs:** Rank #15 (`RA=110.83090°, Dec=-73.44436°`, `score=2.91`) captures a textbook interacting galaxy merger with a curved tidal tail, alongside close double-galaxy pairs and inclined spirals (Ranks #6, #7, #8, #11).
+- **Sensor artifacts (`DQ` HDU lesson):** Rank #1 (`score=12.70`) highlights an elongated galaxy next to isolated hot/dead sensor pixels, illustrating why large-scale Roman and JWST ML pipelines pair interior-footprint filtering with FITS `DQ` (*Data Quality*) bitmask filtering.
+
+| SMACS 0723 Annotated Deep-Field Map | Top 16 Anomalies with ICRS `(RA, Dec)` |
+| :---: | :---: |
+| ![SMACS 0723 Deep-Field Anomaly Map](figures/smacs0723_deep_field_anomalies_map.png) | ![SMACS 0723 Top 16 Morphological Anomalies](figures/smacs0723_top16_anomalies_grid.png) |
+
+### 4.15. Multi-Band 3-Channel CAE & Latent Manifold (`Stephan's Quintet`, JWST MIRI)
+Running [scripts/stephans_quintet_multiband_hunt.py](../scripts/stephans_quintet_multiband_hunt.py) combines three real calibrated JWST MIRI Level 3 filters (`F1500W`, `F1000W`, `F770W`) covering **NGC 7318A**, **NGC 7318B**, the intergalactic shock wave, and the **24M-$M_\odot$ AGN in NGC 7319** (`14.15 s` end-to-end on Apple Silicon `mps`):
+1. **Why naive autoencoders over-rank faint noise:** Stretching low-S/N patches to `[0, 1]` turns random photon noise into high-frequency static that no bottleneck can reconstruct. Filtering sources to **S/N ≥ 15** via the FITS `ERR` extension and suppressing `< 1.5σ` sky static while preserving inter-band color ratios solves this cleanly.
+2. **Preventing sparse-background decoder collapse:** Pairing `GroupNorm` with pure `MSELoss` (instead of L1 on mostly-black cutouts) enables a 4-stage 3-channel CAE (`latent_dim=24`) to converge smoothly (`0.17002 → 0.00631` in 11.5 s), while 72 px spatial Non-Maximum Suppression ensures spatially distinct top anomalies.
+3. **Physics validated in Color-Color & Latent Space:** Unsupervised outliers `#3`, `#4`, and `#12` surface emerald-green **10 µm-peaked knots** along the intergalactic shock front (warm shock-excited molecular hydrogen $H_2$ 0–0 S(3) at 9.66 µm inside `F1000W`), alongside intense 15 µm AGN rays around NGC 7319 and a blazing `S/N = 675` tidal starburst knot (`#7`).
+
+![Stephan's Quintet Lupton RGB Map with Top 12 Multi-Band Anomalies](figures/stephans_quintet_lupton_anomalies_map.png)
+
+![Stephan's Quintet Top 8 Multi-Band RGB Diagnostics & SEDs](figures/stephans_quintet_multiband_diagnostics.png)
+
+![Stephan's Quintet 24D Latent Manifold vs. MIRI Color-Color Diagram](figures/stephans_quintet_latent_and_color_space.png)
+
+
+

@@ -15,6 +15,8 @@ roman-science-lab/
 ├── pyproject.toml
 ├── README.md
 ├── PROJECT_SPEC.md
+├── docs/
+│   └── LEARNING_GUIDE.md           # Beginner-friendly astrophysics & engineering guide
 ├── openspec/                       # Spec-driven workflow artifacts
 ├── src/
 │   └── roman_lab/
@@ -26,6 +28,8 @@ roman-science-lab/
 └── notebooks/
     └── colab_a100_runner.ipynb     # 5-stage Google Colab Pro A100 orchestrator notebook
 ```
+
+New to computational astrophysics? Start with the [Learning Guide](docs/LEARNING_GUIDE.md) for a jargon-free walkthrough of FITS files, `asinh` stretching, Lupton RGB composition, `Background2D`, and `DAOStarFinder`.
 
 ---
 

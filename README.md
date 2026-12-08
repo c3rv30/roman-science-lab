@@ -93,6 +93,18 @@ Open [notebooks/colab_a100_runner.ipynb](notebooks/colab_a100_runner.ipynb) in G
 
 ---
 
+## Local First-Light Demo (Real NASA FITS on MPS / CUDA / CPU)
+
+Run an end-to-end experiment on three real calibrated NASA Level 3 infrared mosaics (JWST MIRI observations of **NGC 3132**, the Southern Ring Nebula, streamed from STScI's public AWS S3 bucket `stpubdata`):
+
+```bash
+uv run python scripts/first_light_demo.py
+```
+
+This generates three publication-ready PNGs under `outputs/` (single-band GPU `asinh` stretch, 3-filter Lupton infrared RGB composite, and a 4x4 cutout gallery of the 16 brightest detected sources).
+
+---
+
 ## Quality Checks & Testing
 
 All unit tests run offline using synthetic multi-extension FITS files, deterministic Gaussian star fields, and mocked MAST responses:

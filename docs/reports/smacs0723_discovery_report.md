@@ -1,0 +1,24 @@
+# SMACS 0723 Deep Field (JWST NIRCam F356W) — Live SIMBAD & NED Discovery Report
+
+- **Total Candidates:** 16
+- **Known Cataloged Objects (SIMBAD / NED):** 5
+- **Uncataloged Candidates:** 11
+
+| Rank | Status | RA (deg) | Dec (deg) | Score | Best Match | Type | z | Sep (") | Inspect |
+| ---: | :--- | ---: | ---: | ---: | :--- | :--- | ---: | ---: | :--- |
+| #1 | **KNOWN** | 110.87125 | -73.45532 | 6.29 | [NED] SMACS J0723:[NDA2023] 00680.3 | ExtGal | 1.0819 | 0.02 | [ESASky](https://sky.esa.int/esasky/?target=110.871246%20-73.455320&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.871246%20-73.455320&fov=0.0150) |
+| #2 | **UNCATALOGED CANDIDATE** | 110.77667 | -73.45319 | 6.16 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.776670%20-73.453194&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.776670%20-73.453194&fov=0.0150) |
+| #3 | **UNCATALOGED CANDIDATE** | 110.64355 | -73.48817 | 6.13 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.643548%20-73.488166&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.643548%20-73.488166&fov=0.0150) |
+| #4 | **UNCATALOGED CANDIDATE** | 110.83939 | -73.43349 | 5.90 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.839391%20-73.433486&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.839391%20-73.433486&fov=0.0150) |
+| #5 | **KNOWN** | 110.79913 | -73.44807 | 5.82 | [NED] SMACS J0723-7327:[ICR2022] 321 | ExtGal | 1.5000 | 0.82 | [ESASky](https://sky.esa.int/esasky/?target=110.799133%20-73.448069&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.799133%20-73.448069&fov=0.0150) |
+| #6 | **UNCATALOGED CANDIDATE** | 110.67246 | -73.50407 | 5.82 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.672461%20-73.504066&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.672461%20-73.504066&fov=0.0150) |
+| #7 | **UNCATALOGED CANDIDATE** | 110.71353 | -73.46914 | 5.77 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.713530%20-73.469137&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.713530%20-73.469137&fov=0.0150) |
+| #8 | **UNCATALOGED CANDIDATE** | 110.63175 | -73.48072 | 5.37 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.631746%20-73.480723&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.631746%20-73.480723&fov=0.0150) |
+| #9 | **KNOWN** | 110.83237 | -73.45447 | 4.63 | [NED] SMACS J0723-73:[MJR2023] 013.4 | G_Lens | 3.2300 | 0.06 | [ESASky](https://sky.esa.int/esasky/?target=110.832372%20-73.454470&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.832372%20-73.454470&fov=0.0150) |
+| #10 | **UNCATALOGED CANDIDATE** | 110.83536 | -73.44894 | 4.20 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.835356%20-73.448940&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.835356%20-73.448940&fov=0.0150) |
+| #11 | **UNCATALOGED CANDIDATE** | 110.64204 | -73.48585 | 3.88 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.642041%20-73.485848&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.642041%20-73.485848&fov=0.0150) |
+| #12 | **UNCATALOGED CANDIDATE** | 110.60937 | -73.48188 | 3.77 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.609371%20-73.481879&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.609371%20-73.481879&fov=0.0150) |
+| #13 | **UNCATALOGED CANDIDATE** | 110.68878 | -73.47819 | 3.67 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.688781%20-73.478193&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.688781%20-73.478193&fov=0.0150) |
+| #14 | **KNOWN** | 110.82314 | -73.45488 | 3.53 | [NED] SMACS J0723-73:[MJR2023] 003.4 | G_Lens | 1.2700 | 0.15 | [ESASky](https://sky.esa.int/esasky/?target=110.823141%20-73.454884&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.823141%20-73.454884&fov=0.0150) |
+| #15 | **UNCATALOGED CANDIDATE** | 110.85532 | -73.44209 | 3.40 | None | — | — | — | [ESASky](https://sky.esa.int/esasky/?target=110.855316%20-73.442087&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.855316%20-73.442087&fov=0.0150) |
+| #16 | **KNOWN** | 110.85213 | -73.45242 | 3.36 | [NED] SMACS J0723:[NDA2023] 00738.2 | ExtGal | 1.4817 | 0.03 | [ESASky](https://sky.esa.int/esasky/?target=110.852130%20-73.452421&fov=0.0150&cooframe=J2000) · [Aladin](https://aladin.cds.unistra.fr/AladinLite/?target=110.852130%20-73.452421&fov=0.0150) |

@@ -2,6 +2,15 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.5.3] - 2026-12-09
+
+### Performance & UX
+- **~53x Faster Chromatic Diffraction-Spike Vetting (`roman_lab.artifact_vetting`)**:
+  - Precomputed and cached (`@lru_cache`) flat bilinear sampling indices and weights for all valid Airy-ridge chords on a `(H, W)` cutout, replacing `~5,400` scalar Python loop iterations per cutout with one vectorized NumPy pass plus exact `np.partition` 30th-percentile scoring (`442.6 ms -> 8.34 ms/cutout`; `3,600` cutouts in `30.0 s` instead of `~26–60 min`).
+  - Added exact numerical equivalence test against `_evaluate_chord_ridge` in `tests/test_artifact_vetting.py` (**116 total tests passing in `6.2 s`**).
+- **Stage 4 Live Progress & Timing (`notebooks/colab_a100_highz_hunter.ipynb`)**:
+  - Added flushed `[1/2]` vetting and `[2/2]` photometry progress messages with wall-clock timings so Colab cells never appear frozen.
+
 ## [0.5.2] - 2026-12-09
 
 ### Fixed

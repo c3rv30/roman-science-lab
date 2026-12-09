@@ -16,7 +16,12 @@ from astropy.io import fits
 from astropy.stats import sigma_clipped_stats
 from astropy.wcs import WCS
 from astropy.wcs.utils import proj_plane_pixel_area
-from photutils.aperture import SkyCircularAnnulus, SkyCircularAperture, aperture_photometry
+from photutils.aperture import (
+    ApertureMask,
+    SkyCircularAnnulus,
+    SkyCircularAperture,
+    aperture_photometry,
+)
 
 from roman_lab.artifact_vetting import ArtifactVettingResult
 from roman_lab.catalog_matcher import AnomalyCandidate
@@ -150,13 +155,16 @@ def _resolve_wavelength_um(band: str, override: float | None) -> float:
 
 def _estimate_local_background(
     sci: np.ndarray,
-    annulus_mask: np.ndarray,
-    valid_mask: np.ndarray,
+    annulus_mask: ApertureMask,
+    invalid_mask: np.ndarray,
     sigma_clip: float,
 ) -> tuple[float, float, int]:
-    """Compute sigma-clipped local median sky level and pixel scatter inside an annulus."""
-    combined = annulus_mask & valid_mask
-    values = sci[combined]
+    """Compute sigma-clipped local median sky level and pixel scatter inside an annulus.
+
+    Only the annulus bounding-box cutout is touched (``O(annulus area)``), never a
+    full-mosaic-sized temporary image, so cost is independent of mosaic size.
+    """
+    values = np.asarray(annulus_mask.get_values(sci, mask=invalid_mask), dtype=np.float64)
     if values.size < 8:
         return 0.0, 0.0, int(values.size)
     _, median, std = sigma_clipped_stats(values, sigma=sigma_clip, maxiters=5)
@@ -221,6 +229,7 @@ def measure_sky_aperture_band(
         mask=~valid_mask,
     )
     ann_masks = pix_ann.to_mask(method="center")
+    invalid_mask = ~valid_mask
 
     measurements: list[BandMeasurement] = []
     for idx in range(len(sky_coords_deg)):
@@ -235,13 +244,9 @@ def measure_sky_aperture_band(
         if not math.isfinite(err_sum):
             err_sum = 0.0
 
-        ann_cut = ann_masks[idx].to_image(sci.shape)
-        if ann_cut is not None:
-            bg_med, bg_std, n_ann = _estimate_local_background(
-                sci, ann_cut > 0.0, valid_mask, cfg.sigma_clip
-            )
-        else:
-            bg_med, bg_std, n_ann = 0.0, 0.0, 0
+        bg_med, bg_std, n_ann = _estimate_local_background(
+            sci, ann_masks[idx], invalid_mask, cfg.sigma_clip
+        )
 
         net_sum = raw_sum - bg_med * ap_area_px
         bg_var_term = 0.0

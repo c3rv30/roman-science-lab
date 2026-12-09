@@ -40,6 +40,7 @@ HIGHZ_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "BandMosaic",
     "index_remote_fits",
     "stream_remote_band_submosaic",
+    "align_multiband_arrays",
     "compose_false_color_rgb",
     "detect_astronomical_sources",
     "extract_cutouts",

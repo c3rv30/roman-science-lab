@@ -162,3 +162,45 @@ def test_vet_multiband_cutout_batch_catches_chromatic_spike() -> None:
     assert results[0].verdict == VettingVerdict.CLEAN_ASTRO
     assert results[1].verdict == VettingVerdict.SPIKE_CONTAMINATED
     assert "[F277W]" in results[1].reason
+
+
+def test_vectorized_vetting_matches_scalar_chord_reference() -> None:
+    """Vectorized chord plan must match the scalar _evaluate_chord_ridge loop numerically."""
+    from roman_lab.artifact_vetting import (
+        MAX_OFFSET_RATIO,
+        MAX_ZSCORE_CLIP,
+        VettingConfig,
+        _evaluate_chord_ridge,
+        _robust_background_stats,
+    )
+
+    cfg = VettingConfig(angle_step_deg=6.0, offset_step_px=2.0)
+    cutout = _add_diffraction_spike(
+        _add_gaussian_galaxy(_base_sky(seed=99)), angle_deg=48.0, offset_px=4.0, amp=1.2
+    )
+    vec_res = vet_cutout_artifact(cutout, config=cfg)
+
+    image = np.asarray(cutout, dtype=np.float64)
+    valid = np.isfinite(image)
+    bg_med, bg_sig = _robust_background_stats(image, valid)
+    z_map = np.clip((np.where(valid, image, bg_med) - bg_med) / bg_sig, -5.0, MAX_ZSCORE_CLIP)
+
+    min_dim = float(min(image.shape))
+    max_offset = MAX_OFFSET_RATIO * min_dim
+    best_rank = -1.0
+    best_tuple = (0.0, 0.0, 0.0, 0.0)
+    for angle_deg in np.arange(0.0, 180.0, cfg.angle_step_deg):
+        for offset_px in np.arange(-max_offset, max_offset + 1e-6, cfg.offset_step_px):
+            out = _evaluate_chord_ridge(z_map, float(np.deg2rad(angle_deg)), float(offset_px), cfg)
+            if out is None:
+                continue
+            lin, bor, occ = out
+            rank = (bor + 0.05) * occ * lin
+            if rank > best_rank:
+                best_rank = rank
+                best_tuple = (lin, bor, occ, float(angle_deg))
+
+    assert vec_res.spike_linearity_score == pytest.approx(best_tuple[0], rel=1e-4, abs=1e-4)
+    assert vec_res.border_continuation_ratio == pytest.approx(best_tuple[1], abs=1e-6)
+    assert vec_res.chord_occupancy == pytest.approx(best_tuple[2], abs=1e-6)
+    assert vec_res.dominant_angle_deg == pytest.approx(best_tuple[3], abs=1e-6)

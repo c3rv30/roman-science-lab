@@ -4,7 +4,9 @@ Modular Python astrophysics and computer vision pipeline for querying, downloadi
 
 Built for seamless dual-target execution:
 - **Local development on macOS** (Apple Silicon MPS or CPU) with `uv` (`Python >= 3.11`).
-- **Large-scale GPU processing on Google Colab Pro (NVIDIA A100 CUDA)** via [notebooks/colab_a100_runner.ipynb](notebooks/colab_a100_runner.ipynb).
+- **Large-scale GPU processing on Google Colab Pro (NVIDIA A100 CUDA)** via:
+  - [`notebooks/colab_a100_highz_hunter.ipynb`](notebooks/colab_a100_highz_hunter.ipynb) — **6-Band JWST High-Redshift ($z = 6\text{--}14$) Galaxy Hunter & Bayesian `photo-z` Lab** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/develop/notebooks/colab_a100_highz_hunter.ipynb)
+  - [`notebooks/colab_a100_runner.ipynb`](notebooks/colab_a100_runner.ipynb) — **8-Stage Roman/JWST End-to-End Pipeline Runner** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/develop/notebooks/colab_a100_runner.ipynb)
 
 ---
 
@@ -17,30 +19,37 @@ roman-science-lab/
 ├── PROJECT_SPEC.md
 ├── docs/
 │   ├── LEARNING_GUIDE.md                 # Beginner-friendly astrophysics & engineering guide
-│   ├── figures/                          # Curated real-data NASA JWST scientific figures (11 PNGs)
-│   └── reports/                          # Live SIMBAD + NASA NED discovery reports (Markdown)
-├── openspec/                             # Spec-driven workflow artifacts
+│   ├── figures/                          # Curated real-data NASA JWST scientific figures (15 PNGs)
+│   └── reports/                          # Discovery, triage & 6-band photo-z benchmark reports
+├── openspec/                             # Spec-driven workflow artifacts (10 validated specs)
 ├── src/
 │   └── roman_lab/
-│       ├── __init__.py                   # Public API exports (28 symbols)
+│       ├── __init__.py                   # Public API exports (57 symbols)
 │       ├── mast_client.py                # MAST query, calibrated FITS download & AWS S3 streaming
 │       ├── image_pipeline.py             # memmap FITS loader, GPU asinh stretch & Lupton RGB
 │       ├── source_detector.py            # Background2D, DAOStarFinder & boundary-safe Cutout2D
 │       ├── anomaly_detector.py           # Single-band PyTorch CAE & morphological anomaly ranking
 │       ├── multiband_detector.py         # Multi-band photometry, GroupNorm CAE, NMS & PCA manifold
-│       └── catalog_matcher.py            # WCS RA/Dec & live SIMBAD TAP + NASA NED cross-matching
+│       ├── catalog_matcher.py            # WCS RA/Dec & live SIMBAD TAP + NASA NED cross-matching
+│       ├── artifact_vetting.py           # Bilateral Airy-ridge diffraction-spike & coverage vetting
+│       ├── sed_photometry.py             # WCS SkyCircularAperture + PIXAR_SR forced AB photometry
+│       ├── photo_z.py                    # Bayesian SED template grid & photometric redshift engine
+│       └── remote_fits.py                # Zero-disk HTTP 206 Range S3 FITS sub-mosaic streamer
 ├── scripts/
 │   ├── first_light_demo.py               # Real NASA JWST MIRI NGC 3132 RGB & cutout gallery demo
 │   ├── anomaly_hunt_demo.py              # Real-data PyTorch CAE anomaly hunt on NGC 3132 cutouts
 │   ├── smacs0723_deep_field_hunt.py      # Deep-field CAE hunt on SMACS 0723 with WCS RA/Dec output
 │   ├── stephans_quintet_multiband_hunt.py # 3-channel MIRI CAE, ERR S/N photometry & latent manifold
-│   └── deep_field_discovery_hunt.py      # Live SIMBAD + NASA NED discovery hunt on SMACS 0723
-├── tests/                                # Fast offline pytest suite (86 tests, mocked network APIs)
+│   ├── deep_field_discovery_hunt.py      # Live SIMBAD + NASA NED discovery hunt on SMACS 0723
+│   ├── smacs0723_candidate_triage.py     # Chromatic spike vetting & 3-band NIRCam AB SED triage
+│   └── smacs0723_photoz_benchmark.py     # Live 6-band (0.90-4.42 um) photo-z benchmark up to z=8.50
+├── tests/                                # Fast offline pytest suite (111 tests, mocked network APIs)
 └── notebooks/
-    └── colab_a100_runner.ipynb           # 5-stage Google Colab Pro A100 orchestrator notebook
+    ├── colab_a100_highz_hunter.ipynb     # 175-MP 6-band Colab Pro A100 High-z (z=6-14) Galaxy Hunter
+    └── colab_a100_runner.ipynb           # 8-stage Google Colab Pro A100 orchestrator notebook
 ```
 
-New to computational astrophysics? Start with the [Learning Guide](docs/LEARNING_GUIDE.md) for a jargon-free walkthrough of FITS files, `asinh` stretching, Lupton RGB composition, `Background2D`, `DAOStarFinder`, and PyTorch Convolutional Autoencoder anomaly hunting.
+New to computational astrophysics? Start with the [Learning Guide](docs/LEARNING_GUIDE.md) for a jargon-free walkthrough of FITS files, `asinh` stretching, Lupton RGB composition, `Background2D`, `DAOStarFinder`, PyTorch Convolutional Autoencoders, diffraction-spike vetting, forced AB photometry, and Bayesian `photo-z` Lyman-break dropouts.
 
 ---
 
@@ -55,7 +64,7 @@ uv sync
 Verify package imports and active hardware accelerator (`cuda` > `mps` > `cpu`):
 
 ```bash
-uv run python -c "import roman_lab; print(roman_lab.get_device(), roman_lab.__all__)"
+uv run python -c "import roman_lab; print(roman_lab.get_device(), len(roman_lab.__all__))"
 ```
 
 ---
@@ -102,12 +111,11 @@ most_anomalous_idx = scores["ranked_indices"][:10]
 
 ## Running on Google Colab Pro (NVIDIA A100)
 
-Open [notebooks/colab_a100_runner.ipynb](notebooks/colab_a100_runner.ipynb) in Google Colab with an **A100 GPU** runtime. The notebook orchestrates:
-1. Repository clone, `pip install -e .`, and CUDA VRAM verification.
-2. Live MAST `ROMAN` query and observation summary table.
-3. Science FITS download and high-resolution single-band `asinh` rendering.
-4. Conditional 3-filter Lupton infrared false-color RGB export to `outputs/`.
-5. Photometric detection and a 4x4 cutout gallery of the brightest detected sources.
+1. **[`notebooks/colab_a100_highz_hunter.ipynb`](notebooks/colab_a100_highz_hunter.ipynb) — Full 175-MP 6-Band High-$z$ ($z = 6\text{--}14$) Galaxy Hunter:**
+   - Enables Ampere/Hopper **TensorFloat-32 (`TF32`)** CUDA acceleration and parallel STScI AWS S3 ingestion of all 6 calibrated SMACS 0723 NIRCam mosaics (`F090W`, `F150W`, `F200W`, `F277W`, `F356W`, `F444W` — `~6 GB`, `175 MP`, with automatic zero-disk HTTP `206 Range` fallback).
+   - Trains a 32-D `MultiBandCutoutAutoencoder`, vets 6-vane diffraction spikes, measures forced WCS `SkyCircularAperture` AB photometry down to `~28.5 mag AB`, fits Bayesian $P(z)$ posteriors across $z = 0.05\text{--}14.0$, cross-matches live against **SIMBAD + NASA NED** to isolate **uncataloged $z \ge 6$ dropout candidates**, and exports `/content/roman_science_lab_a100_results.zip`.
+2. **[`notebooks/colab_a100_runner.ipynb`](notebooks/colab_a100_runner.ipynb) — 8-Stage Roman WFI / JWST Pipeline Runner:**
+   - Covers environment setup, MAST discovery, FITS download & GPU `asinh` stretch, Lupton RGB composition, photometric detection, GPU `CutoutAutoencoder` anomaly ranking, diffraction-spike vetting + forced AB `photo-z`, and live SIMBAD/NED cross-matching.
 
 ---
 
@@ -133,29 +141,39 @@ uv run python scripts/deep_field_discovery_hunt.py
 
 # Phase 4: Automated JWST diffraction-spike vetting & 3-band NIRCam AB photometry (SMACS 0723)
 uv run python scripts/smacs0723_candidate_triage.py
+
+# Phase 5: Zero-disk HTTP 206 Range 6-band (0.90-4.42 um) photo-z benchmark up to z_spec = 8.496
+uv run python scripts/smacs0723_photoz_benchmark.py
 ```
 
-Outputs are written under `outputs/` (curated scientific evidence figures are archived under `docs/figures/`, and live discovery & triage reports under `docs/reports/`).
+Outputs are written under `outputs/` (curated scientific evidence figures are archived under `docs/figures/`, and live discovery, triage & spectroscopic benchmark reports under `docs/reports/`).
 
 ---
 
-## Real NASA JWST Results Showcase (Apple Silicon MPS)
+## Real NASA JWST Results Showcase (Apple Silicon MPS & Cloud S3 Range Streaming)
 
 All figures below were generated end-to-end from calibrated NASA JWST Level 3 FITS mosaics streamed from STScI's public AWS S3 bucket (`stpubdata`) with zero training labels. Full walkthroughs and coordinates are documented in [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md).
 
-### 1. Automated Diffraction-Spike Vetting & 3-Band NIRCam Forced AB Photometry (`SMACS 0723`)
+### 1. Real 6-Band JWST NIRCam (`0.90–4.42 µm`) Early-Universe Dropouts & Bayesian `photo-z` (`z_spec = 1.08–8.50`)
+*Zero-disk HTTP `206 Range` sub-mosaic streaming from `1.68 GB × 3` Short-Wavelength mosaics (`F090W`, `F150W`, `F200W`, `0.031"/px`) + local Long-Wavelength mosaics (`F277W`, `F356W`, `F444W`, `0.063"/px`).* Combining all 6 bands breaks the low-$z$ Balmer/dust vs. high-$z$ Lyman-break degeneracy (`σ_NMAD = 0.1065`) and recovers all **4 famous JWST NIRSpec Epoch-of-Reionization galaxies** in Webb's First Deep Field within $< 8\%$ (`|Δz| / (1 + z_spec) <= 0.079`, `P(z >= 6) = 1.00`), including **`JWST ERO 04590` ($z_{\text{spec}} = 8.496$, ~13.1 Gyr lookback: `F090W > 28.83 mag AB` total dropout $\rightarrow$ `F444W = 26.36 mag AB`, $z_{\text{phot}} = 7.90$)**, **`JWST ERO 06355` ($z_{\text{spec}} = 7.664 \rightarrow z_{\text{phot}} = 8.35$)**, **`JWST ERO 10612` ($z_{\text{spec}} = 7.659 \rightarrow z_{\text{phot}} = 8.15$)**, **`JWST ERO 05144` ($z_{\text{spec}} = 6.379 \rightarrow z_{\text{phot}} = 6.20$)**, and an **exact $z_{\text{phot}} = 1.50$** on **`SMACS #5 Giant Arc` ($z_{\text{spec}} = 1.500$)** while rejecting HST-dark dusty sub-mm interloper `WDF-C-2420` ($z_{\text{spec}} = 2.741$, `P(z >= 6) = 0.00`) ([full spectroscopic benchmark report](docs/reports/smacs0723_photoz_benchmark.md)):
+
+![SMACS 0723 Real 6-Band JWST NIRCam Early-Universe Dropouts](docs/figures/smacs0723_early_universe_6band_dropouts.png)
+
+![SMACS 0723 6-Band Photo-z Spectroscopic Validation & Degeneracy Collapse](docs/figures/smacs0723_photoz_validation.png)
+
+### 2. Automated Diffraction-Spike Vetting & 3-Band NIRCam Forced AB Photometry (`SMACS 0723`)
 *34.9 MP across 3 calibrated JWST NIRCam LW mosaics (`F277W` 2.79 µm, `F356W` 3.56 µm, `F444W` 4.42 µm) — 22.8 s end-to-end.* Our bilateral `±3 px` Airy-ridge diffraction-spike vetter flags all **3 real JWST spike-contaminated cutouts** (`#8` at `90°`, `#10` at `26°`, `#11` at `90°`) while preserving **13/13 clean astrophysical sources** (including the curved `z = 1.50` giant lensing arc `#5` and `z = 3.23` `G_Lens` `#9`). WCS `SkyCircularAperture` (`r = 0.35"`) + FITS `PIXAR_SR` forced AB photometry reveals `#5`'s redshifted `1.6 µm` stellar bump (`F277W - F444W = +0.44 ± 0.16`, `RED_GALAXY`) and separates clean flat/reddish uncataloged galaxies (`#6`, `#7`, `#12`) from steep blue foreground/cluster galaxies (`#2`, `#4`, `#13`) ([full AB triage report](docs/reports/smacs0723_multiband_triage.md)):
 
 ![SMACS 0723 3-Band NIRCam RGB Triage Board](docs/figures/smacs0723_multiband_rgb_triage.png)
 
 ![SMACS 0723 NIRCam Color-Color Diagram & Multi-Band AB SEDs](docs/figures/smacs0723_nircam_color_sed.png)
 
-### 2. Live SIMBAD + NASA NED Discovery Cross-Match (`SMACS 0723` Deep Field)
+### 3. Live SIMBAD + NASA NED Discovery Cross-Match (`SMACS 0723` Deep Field)
 *11.6 MP NIRCam `F356W` mosaic (`S/N >= 15`, 72 px spatial NMS) cross-matched live against SIMBAD TAP and NASA/IPAC NED within `2.5"` — 38.4 s total.* Confirms 5 high-redshift galaxies & gravitational lenses (including `G_Lens` at **$z = 3.230$** matched to `0.06"` and our giant lensing arc at **$z = 1.500$**) and flags 11 `UNCATALOGED CANDIDATE` patches ([full clickable report](docs/reports/smacs0723_discovery_report.md)):
 
 ![SMACS 0723 Live SIMBAD + NASA NED Discovery Board](docs/figures/discovery_crossmatch_summary.png)
 
-### 2. Stephan's Quintet — 3-Channel MIRI CAE, `ERR`-Calibrated Photometry & 24D Latent Manifold
+### 4. Stephan's Quintet — 3-Channel MIRI CAE, `ERR`-Calibrated Photometry & 24D Latent Manifold
 *`F1500W` (15 µm, R) + `F1000W` (10 µm, G) + `F770W` (7.7 µm, B) — 14.15 s end-to-end on MPS.* Surfacing shock-excited molecular hydrogen ($H_2$ 9.66 µm) knots along the intergalactic shock front (`#3`, `#4`, `#12`), the surroundings of NGC 7319's 24M-$M_\odot$ Active Galactic Nucleus (`#1`, `#2`, `#5`), and a `S/N = 675` tidal starburst complex (`#7`):
 
 | Lupton False-Color RGB Anomaly Map | 24D Neural Latent Manifold vs. MIRI Color-Color Diagram |
@@ -164,14 +182,14 @@ All figures below were generated end-to-end from calibrated NASA JWST Level 3 FI
 
 ![Stephan's Quintet Multi-Band Diagnostics & SEDs](docs/figures/stephans_quintet_multiband_diagnostics.png)
 
-### 3. Webb's First Deep Field (`SMACS 0723`) — Unsupervised Lensing Arcs & Galaxy Mergers
+### 5. Webb's First Deep Field (`SMACS 0723`) — Unsupervised Lensing Arcs & Galaxy Mergers
 *11.6 MP (`2301 × 5062`) NIRCam `F356W` mosaic — 6,068 sources detected, 15 s on MPS.* Surfacing real gravitational lensing arcs (`#3`, `#5`) and an interacting galaxy merger with a curved tidal tail (`#15`) with WCS ICRS `(RA, Dec)` coordinates:
 
 | Annotated Deep-Field Anomaly Map | Top 16 Rare Morphologies with ICRS `(RA, Dec)` |
 | :---: | :---: |
 | ![SMACS 0723 Deep-Field Anomaly Map](docs/figures/smacs0723_deep_field_anomalies_map.png) | ![SMACS 0723 Top 16 Anomalies](docs/figures/smacs0723_top16_anomalies_grid.png) |
 
-### 4. NGC 3132 (Southern Ring Nebula) — First Light RGB & Background Spiral Galaxy Hunt
+### 6. NGC 3132 (Southern Ring Nebula) — First Light RGB & Background Spiral Galaxy Hunt
 *Three MIRI filters (`F1800W`, `F1280W`, `F770W`) — ~6–10 s on MPS.* Unsupervisedly ranking the edge-on background spiral galaxy photobombing NGC 3132 (`x=626, y=768`) as **Rank #2** out of 400 interior cutouts:
 
 | NGC 3132 Lupton Infrared RGB | PyTorch CAE Top Morphological Anomalies |

@@ -2,6 +2,30 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.3.0] - 2026-12-09
+
+### Added
+- **Multi-Band Anomaly Engine (`roman_lab.multiband_detector`)**:
+  - `align_multiband_arrays` for cropping multi-filter mosaics with 1-pixel drizzle drift to a shared bounding box.
+  - `measure_multiband_photometry` for local-sky-subtracted `photutils` aperture photometry with optional FITS `ERR`-calibrated S/N calculation.
+  - `preprocess_multiband_cutouts` for noise-suppressed joint `asinh` normalization of `(N, C, H, W)` cubes preserving inter-band infrared color ratios.
+  - `MultiBandCutoutAutoencoder`, `train_multiband_autoencoder`, and `score_multiband_anomalies` (4-stage `GroupNorm` multi-channel PyTorch CAE with AdamW, CosineAnnealingLR, and 3-term morphological + latent + chromatic scoring).
+  - `select_spatially_distinct_indices` (spatial Non-Maximum Suppression) and `project_latent_pca_2d` (exact SVD 2D manifold projection).
+- **Live Astronomical Catalog Cross-Matcher (`roman_lab.catalog_matcher`)**:
+  - `CatalogMatch` and `AnomalyCandidate` frozen dataclasses.
+  - `pixels_to_sky_coords` converting FITS pixel centroids to ICRS `(RA, Dec)` via `astropy.wcs.WCS`.
+  - `query_simbad_cone` executing resilient IVOA ADQL/TAP JSON cone searches with automatic mirror fallback (`simbad.cfa.harvard.edu` -> `simbad.cds.unistra.fr`).
+  - `query_ned_cone` querying NASA/IPAC NED with `astroquery >= 0.4.12` and legacy schema compatibility.
+  - `crossmatch_candidates` & `export_candidates_report` classifying `KNOWN` vs. `UNCATALOGED CANDIDATE` sources with direct ESASky and Aladin Lite links plus JSON/Markdown reports.
+  - Public API expanded to **28 exported symbols** in `roman_lab.__all__`.
+- **Live Deep-Field Discovery Hunt & Curated Evidence**:
+  - `scripts/deep_field_discovery_hunt.py`: Runs live SIMBAD + NASA NED cross-matching on SMACS 0723 (`S/N >= 15`, 72 px spatial NMS), confirming 5 high-redshift galaxies and gravitational lenses (including `G_Lens` at $z = 3.230$ matched to `0.06"` and our giant lensing arc at $z = 1.500$) and flagging 11 `UNCATALOGED CANDIDATE` patches.
+  - Added curated discovery figure `docs/figures/discovery_crossmatch_summary.png` and clickable catalog report `docs/reports/smacs0723_discovery_report.md`, embedded in `README.md` and `docs/LEARNING_GUIDE.md`.
+  - Refactored `scripts/stephans_quintet_multiband_hunt.py` to reuse the promoted `roman_lab` APIs cleanly.
+- **Testing & OpenSpec Governance**:
+  - Added 17 new fast offline unit tests in `tests/test_multiband_detector.py` and `tests/test_catalog_matcher.py` (**86 total tests passing**).
+  - Synced `multiband-anomaly-engine` and `catalog-cross-matching` specs into `openspec/specs/` (**7/7 validated specs**) and archived `catalog-matcher-multiband`.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

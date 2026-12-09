@@ -2,6 +2,25 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.5.0] - 2026-12-09
+
+### Added
+- **Bayesian Multi-Template Photometric Redshift Engine (`roman_lab.photo_z`)**:
+  - `TemplateFamily` (`LYMAN_BREAK_STARBURST`, `NEBULAR_EMISSION_GALAXY`, `BLUE_CONTINUUM`, `BALMER_BREAK_EVOLVED`, `DUSTY_STAR_FORMING`), `PhotoZConfig`, and `PhotoZEstimate` frozen dataclasses.
+  - `evaluate_rest_template_fnu`, `build_template_grid`, `estimate_candidate_photoz`, and `estimate_photoz_batch` modeling Madau IGM Lyman-alpha (`0.1216 µm`) & Lyman-limit (`0.0912 µm`) absorption, Balmer/`4000 Å` breaks, the `1.6 µm` stellar bump, wide-filter `[OIII]+Hβ` and `Hα` nebular emission boosts, and heavily dust-obscured HST-dark (`A_V ~ 3.4`) interlopers with closed-form linear `µJy` scale optimization.
+- **Zero-Disk Cloud S3 HTTP Byte-Range FITS Sub-Mosaic Streamer (`roman_lab.remote_fits`)**:
+  - `RemoteHDUEntry`, `RemoteFITSIndex`, `index_remote_fits`, and `stream_remote_band_submosaic` enabling zero-disk HTTP `206 Partial Content` `Range` streaming of WCS-calibrated `SCI`/`ERR`/`WHT` sub-mosaics from multi-gigabyte S3 FITS files with exact `CRPIX1`/`CRPIX2` alignment.
+  - Public API expanded to **57 exported symbols** in `roman_lab.__all__`.
+- **Google Colab Pro (NVIDIA A100) 175-MP High-Redshift Discovery Notebooks**:
+  - `notebooks/colab_a100_highz_hunter.ipynb`: 7-stage Ampere `TF32` GPU orchestrator ingesting all 6 calibrated SMACS 0723 NIRCam mosaics (`F090W`..`F444W`, `~175 MP`, `~6 GB`, or zero-disk HTTP Range fallback), training a 32-D `MultiBandCutoutAutoencoder`, running 6-band WCS forced AB photometry & chromatic Airy-ridge spike vetting, fitting Bayesian $P(z)$ across $z = 0.05\text{--}14.0$, cross-matching live against SIMBAD + NASA NED to surface uncataloged $z \ge 6$ Lyman-break dropouts, and packaging `/content/roman_science_lab_a100_results.zip`.
+  - Upgraded `notebooks/colab_a100_runner.ipynb` with Stages 6–8 (GPU CAE anomaly hunting, artifact vetting + AB SED `photo-z`, and live SIMBAD/NED cross-matching).
+- **Live 6-Band (`0.90–4.42 µm`) JWST NIRSpec Spectroscopic Validation (`scripts/smacs0723_photoz_benchmark.py`)**:
+  - Evaluated 8 spectroscopically confirmed SMACS 0723 galaxies (`z_spec = 1.082–8.496`, `σ_NMAD = 0.1065`), recovering all **4 Epoch-of-Reionization NIRSpec galaxies** within `< 8%` (`|Δz|/(1+z) <= 0.079`, `P(z >= 6) = 1.00`): `JWST ERO 04590` ($z_{\text{spec}} = 8.496 \rightarrow z_{\text{phot}} = 7.90$, `F090W > 28.83 mag AB` dropout), `JWST ERO 06355` ($z_{\text{spec}} = 7.664 \rightarrow z_{\text{phot}} = 8.35$), `JWST ERO 10612` ($z_{\text{spec}} = 7.659 \rightarrow z_{\text{phot}} = 8.15$), and `JWST ERO 05144` ($z_{\text{spec}} = 6.379 \rightarrow z_{\text{phot}} = 6.20$), while recovering an exact $z_{\text{phot}} = 1.50$ on `SMACS #5 Giant Arc` ($z_{\text{spec}} = 1.500$) and rejecting HST-dark dusty galaxy `WDF-C-2420` ($z_{\text{spec}} = 2.741$, `P(z >= 6) = 0.00`).
+  - Archived `docs/figures/smacs0723_early_universe_6band_dropouts.png`, `docs/figures/smacs0723_photoz_validation.png`, and `docs/reports/smacs0723_photoz_benchmark.md`.
+- **Testing & OpenSpec Governance**:
+  - Added 10 new offline unit and AST call-signature notebook tests (**111 total tests passing**).
+  - Synced `photometric-redshift-estimation` and updated `colab-a100-orchestration` (**10/10 validated specs with zero warnings**).
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

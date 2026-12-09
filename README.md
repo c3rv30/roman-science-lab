@@ -5,8 +5,8 @@ Modular Python astrophysics and computer vision pipeline for querying, downloadi
 Built for seamless dual-target execution:
 - **Local development on macOS** (Apple Silicon MPS or CPU) with `uv` (`Python >= 3.11`).
 - **Large-scale GPU processing on Google Colab Pro (NVIDIA A100 CUDA)** via:
-  - [`notebooks/colab_a100_highz_hunter.ipynb`](notebooks/colab_a100_highz_hunter.ipynb) — **6-Band JWST High-Redshift ($z = 6\text{--}14$) Galaxy Hunter & Bayesian `photo-z` Lab** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/develop/notebooks/colab_a100_highz_hunter.ipynb)
-  - [`notebooks/colab_a100_runner.ipynb`](notebooks/colab_a100_runner.ipynb) — **8-Stage Roman/JWST End-to-End Pipeline Runner** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/develop/notebooks/colab_a100_runner.ipynb)
+  - [`notebooks/colab_a100_highz_hunter.ipynb`](notebooks/colab_a100_highz_hunter.ipynb) — **6-Band JWST High-Redshift ($z = 6\text{--}14$) Galaxy Hunter & Bayesian `photo-z` Lab** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/main/notebooks/colab_a100_highz_hunter.ipynb)
+  - [`notebooks/colab_a100_runner.ipynb`](notebooks/colab_a100_runner.ipynb) — **8-Stage Roman/JWST End-to-End Pipeline Runner** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/c3rv30/roman-science-lab/blob/main/notebooks/colab_a100_runner.ipynb)
 
 ---
 

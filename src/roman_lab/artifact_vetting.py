@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import lru_cache
 
 import numpy as np
 
@@ -185,6 +186,130 @@ def _evaluate_chord_ridge(
     return linearity_score, border_continuation, occupancy
 
 
+@dataclass(frozen=True)
+class _BilinearRail:
+    """Precomputed flat indices and bilinear weights for vectorized chord sampling."""
+
+    i00: np.ndarray
+    i01: np.ndarray
+    i10: np.ndarray
+    i11: np.ndarray
+    w00: np.ndarray
+    w01: np.ndarray
+    w10: np.ndarray
+    w11: np.ndarray
+
+
+@dataclass(frozen=True)
+class _ChordSamplingPlan:
+    """Cached geometry-only sampling plan for all valid chords on a ``(H, W)`` cutout."""
+
+    ridge: _BilinearRail
+    flank_plus: _BilinearRail
+    flank_minus: _BilinearRail
+    angles_deg: np.ndarray
+
+
+def _build_bilinear_rail(
+    xs_rows: list[np.ndarray],
+    ys_rows: list[np.ndarray],
+    width: int,
+    height: int,
+) -> _BilinearRail:
+    """Convert ``(M, K)`` floating-point sample coordinates into flat bilinear gather tables."""
+    xs = np.clip(np.asarray(xs_rows, dtype=np.float64), 0.0, float(width - 1) - 1e-6)
+    ys = np.clip(np.asarray(ys_rows, dtype=np.float64), 0.0, float(height - 1) - 1e-6)
+    x0 = np.floor(xs).astype(np.int32)
+    y0 = np.floor(ys).astype(np.int32)
+    x1 = np.minimum(x0 + 1, width - 1)
+    y1 = np.minimum(y0 + 1, height - 1)
+    wx = (xs - x0).astype(np.float32)
+    wy = (ys - y0).astype(np.float32)
+    one_minus_wx = 1.0 - wx
+    one_minus_wy = 1.0 - wy
+    return _BilinearRail(
+        i00=y0 * width + x0,
+        i01=y0 * width + x1,
+        i10=y1 * width + x0,
+        i11=y1 * width + x1,
+        w00=one_minus_wx * one_minus_wy,
+        w01=wx * one_minus_wy,
+        w10=one_minus_wx * wy,
+        w11=wx * wy,
+    )
+
+
+@lru_cache(maxsize=8)
+def _build_chord_sampling_plan(
+    height: int,
+    width: int,
+    angle_step_deg: float,
+    offset_step_px: float,
+    flank_offset_px: float,
+) -> _ChordSamplingPlan | None:
+    """Precompute bilinear sampling tables for every valid chord on a ``(height, width)`` box."""
+    min_dim = float(min(height, width))
+    max_offset = MAX_OFFSET_RATIO * min_dim
+    offsets = np.arange(-max_offset, max_offset + 1e-6, offset_step_px)
+    angles_deg = np.arange(0.0, 180.0, angle_step_deg)
+    cx = (width - 1) * 0.5
+    cy = (height - 1) * 0.5
+    u_lin = np.linspace(0.0, 1.0, CHORD_SAMPLE_POINTS, dtype=np.float64)
+
+    bx_rows: list[np.ndarray] = []
+    by_rows: list[np.ndarray] = []
+    px_rows: list[np.ndarray] = []
+    py_rows: list[np.ndarray] = []
+    mx_rows: list[np.ndarray] = []
+    my_rows: list[np.ndarray] = []
+    valid_angles: list[float] = []
+
+    for angle_deg in angles_deg:
+        angle_rad = float(np.deg2rad(angle_deg))
+        ux = float(np.cos(angle_rad))
+        uy = float(np.sin(angle_rad))
+        nx = -uy
+        ny = ux
+        for offset_px in offsets:
+            interval = _clip_chord_to_box(
+                angle_rad, float(offset_px), width, height, margin=CHORD_MARGIN_PX
+            )
+            if interval is None:
+                continue
+            t_min, t_max = interval
+            if (t_max - t_min) < MIN_CHORD_LENGTH_RATIO * min_dim:
+                continue
+            ts = t_min + (t_max - t_min) * u_lin
+            bx = cx + float(offset_px) * nx + ts * ux
+            by = cy + float(offset_px) * ny + ts * uy
+            bx_rows.append(bx)
+            by_rows.append(by)
+            px_rows.append(bx + flank_offset_px * nx)
+            py_rows.append(by + flank_offset_px * ny)
+            mx_rows.append(bx - flank_offset_px * nx)
+            my_rows.append(by - flank_offset_px * ny)
+            valid_angles.append(float(angle_deg))
+
+    if not valid_angles:
+        return None
+    return _ChordSamplingPlan(
+        ridge=_build_bilinear_rail(bx_rows, by_rows, width, height),
+        flank_plus=_build_bilinear_rail(px_rows, py_rows, width, height),
+        flank_minus=_build_bilinear_rail(mx_rows, my_rows, width, height),
+        angles_deg=np.asarray(valid_angles, dtype=np.float64),
+    )
+
+
+def _sample_rail_flat(z_flat: np.ndarray, rail: _BilinearRail) -> np.ndarray:
+    """Gather all ``(M, K)`` bilinear samples from a flattened ``z_map`` in one vectorized pass."""
+    return (
+        z_flat[rail.i00] * rail.w00
+        + z_flat[rail.i01] * rail.w01
+        + z_flat[rail.i10] * rail.w10
+        + z_flat[rail.i11] * rail.w11
+    )
+
+
 def vet_cutout_artifact(
     cutout: np.ndarray,
     valid_mask: np.ndarray | None = None,
@@ -244,33 +369,58 @@ def vet_cutout_artifact(
         )
 
     clean_img = np.where(combined_valid, image, bg_median)
-    z_map = np.clip((clean_img - bg_median) / bg_sigma, -5.0, MAX_ZSCORE_CLIP)
+    z_map = np.clip((clean_img - bg_median) / bg_sigma, -5.0, MAX_ZSCORE_CLIP).astype(np.float32)
 
-    min_dim = float(min(image.shape))
-    max_offset = MAX_OFFSET_RATIO * min_dim
-    offsets = np.arange(-max_offset, max_offset + 1e-6, cfg.offset_step_px)
-    angles_deg = np.arange(0.0, 180.0, cfg.angle_step_deg)
+    height, width = z_map.shape
+    plan = _build_chord_sampling_plan(
+        height,
+        width,
+        cfg.angle_step_deg,
+        cfg.offset_step_px,
+        cfg.flank_offset_px,
+    )
 
-    best_rank_metric = -1.0
     best_linearity = 0.0
     best_border = 0.0
     best_occupancy = 0.0
     best_angle = 0.0
 
-    for angle_deg in angles_deg:
-        angle_rad = float(np.deg2rad(angle_deg))
-        for offset_px in offsets:
-            result = _evaluate_chord_ridge(z_map, angle_rad, float(offset_px), cfg)
-            if result is None:
-                continue
-            linearity, border_cont, occupancy = result
-            rank_metric = (border_cont + 0.05) * occupancy * linearity
-            if rank_metric > best_rank_metric:
-                best_rank_metric = rank_metric
-                best_linearity = linearity
-                best_border = border_cont
-                best_occupancy = occupancy
-                best_angle = float(angle_deg)
+    if plan is not None:
+        z_flat = np.ascontiguousarray(z_map).ravel()
+        ridge = _sample_rail_flat(z_flat, plan.ridge)
+        flank_plus = _sample_rail_flat(z_flat, plan.flank_plus)
+        flank_minus = _sample_rail_flat(z_flat, plan.flank_minus)
+
+        contrast = ridge - 0.5 * (flank_plus + flank_minus)
+        bilateral_min = ridge - np.maximum(flank_plus, flank_minus)
+        above = (contrast >= cfg.ridge_sigma_threshold) & (bilateral_min >= cfg.bilateral_min_sigma)
+
+        occupancy = np.mean(above, axis=1, dtype=np.float64)
+        active = np.flatnonzero(occupancy > 0.0)
+        if active.size > 0:
+            active_above = above[active]
+            end_count = max(1, int(round(CHORD_SAMPLE_POINTS * BORDER_END_FRACTION)))
+            border_active = np.minimum(
+                np.mean(active_above[:, :end_count], axis=1, dtype=np.float64),
+                np.mean(active_above[:, -end_count:], axis=1, dtype=np.float64),
+            )
+            # Exact linear-interpolated 30th percentile matching np.percentile(..., 30.0).
+            pos = 0.30 * (CHORD_SAMPLE_POINTS - 1)
+            k_lo = int(np.floor(pos))
+            k_hi = int(np.ceil(pos))
+            frac = pos - k_lo
+            part = np.partition(contrast[active], (k_lo, k_hi), axis=1)
+            p30 = part[:, k_lo] + frac * (part[:, k_hi] - part[:, k_lo])
+            linearity_active = np.maximum(0.0, p30.astype(np.float64))
+
+            rank_active = (border_active + 0.05) * occupancy[active] * linearity_active
+            best_local = int(np.argmax(rank_active))
+            best_global = int(active[best_local])
+            if rank_active[best_local] > 0.0:
+                best_linearity = float(linearity_active[best_local])
+                best_border = float(border_active[best_local])
+                best_occupancy = float(occupancy[best_global])
+                best_angle = float(plan.angles_deg[best_global])
 
     is_spike = (
         best_linearity >= cfg.min_spike_linearity_score

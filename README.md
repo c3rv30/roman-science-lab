@@ -130,9 +130,12 @@ uv run python scripts/stephans_quintet_multiband_hunt.py
 
 # Live SIMBAD (Harvard TAP) + NASA NED catalog cross-matching on SMACS 0723 Deep Field
 uv run python scripts/deep_field_discovery_hunt.py
+
+# Phase 4: Automated JWST diffraction-spike vetting & 3-band NIRCam AB photometry (SMACS 0723)
+uv run python scripts/smacs0723_candidate_triage.py
 ```
 
-Outputs are written under `outputs/` (curated scientific evidence figures are archived under `docs/figures/`, and live discovery reports under `docs/reports/`).
+Outputs are written under `outputs/` (curated scientific evidence figures are archived under `docs/figures/`, and live discovery & triage reports under `docs/reports/`).
 
 ---
 
@@ -140,7 +143,14 @@ Outputs are written under `outputs/` (curated scientific evidence figures are ar
 
 All figures below were generated end-to-end from calibrated NASA JWST Level 3 FITS mosaics streamed from STScI's public AWS S3 bucket (`stpubdata`) with zero training labels. Full walkthroughs and coordinates are documented in [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md).
 
-### 1. Live SIMBAD + NASA NED Discovery Cross-Match (`SMACS 0723` Deep Field)
+### 1. Automated Diffraction-Spike Vetting & 3-Band NIRCam Forced AB Photometry (`SMACS 0723`)
+*34.9 MP across 3 calibrated JWST NIRCam LW mosaics (`F277W` 2.79 µm, `F356W` 3.56 µm, `F444W` 4.42 µm) — 22.8 s end-to-end.* Our bilateral `±3 px` Airy-ridge diffraction-spike vetter flags all **3 real JWST spike-contaminated cutouts** (`#8` at `90°`, `#10` at `26°`, `#11` at `90°`) while preserving **13/13 clean astrophysical sources** (including the curved `z = 1.50` giant lensing arc `#5` and `z = 3.23` `G_Lens` `#9`). WCS `SkyCircularAperture` (`r = 0.35"`) + FITS `PIXAR_SR` forced AB photometry reveals `#5`'s redshifted `1.6 µm` stellar bump (`F277W - F444W = +0.44 ± 0.16`, `RED_GALAXY`) and separates clean flat/reddish uncataloged galaxies (`#6`, `#7`, `#12`) from steep blue foreground/cluster galaxies (`#2`, `#4`, `#13`) ([full AB triage report](docs/reports/smacs0723_multiband_triage.md)):
+
+![SMACS 0723 3-Band NIRCam RGB Triage Board](docs/figures/smacs0723_multiband_rgb_triage.png)
+
+![SMACS 0723 NIRCam Color-Color Diagram & Multi-Band AB SEDs](docs/figures/smacs0723_nircam_color_sed.png)
+
+### 2. Live SIMBAD + NASA NED Discovery Cross-Match (`SMACS 0723` Deep Field)
 *11.6 MP NIRCam `F356W` mosaic (`S/N >= 15`, 72 px spatial NMS) cross-matched live against SIMBAD TAP and NASA/IPAC NED within `2.5"` — 38.4 s total.* Confirms 5 high-redshift galaxies & gravitational lenses (including `G_Lens` at **$z = 3.230$** matched to `0.06"` and our giant lensing arc at **$z = 1.500$**) and flags 11 `UNCATALOGED CANDIDATE` patches ([full clickable report](docs/reports/smacs0723_discovery_report.md)):
 
 ![SMACS 0723 Live SIMBAD + NASA NED Discovery Board](docs/figures/discovery_crossmatch_summary.png)

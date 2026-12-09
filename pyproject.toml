@@ -1,6 +1,6 @@
 [project]
 name = "roman-science-lab"
-version = "0.5.0"
+version = "0.5.1"
 description = "Astrophysics and computer vision processing pipeline for Nancy Grace Roman Space Telescope data"
 readme = "README.md"
 authors = [

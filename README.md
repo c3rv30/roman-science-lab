@@ -17,23 +17,27 @@ roman-science-lab/
 ├── PROJECT_SPEC.md
 ├── docs/
 │   ├── LEARNING_GUIDE.md                 # Beginner-friendly astrophysics & engineering guide
-│   └── figures/                          # Curated real-data NASA JWST scientific figures (10 PNGs)
+│   ├── figures/                          # Curated real-data NASA JWST scientific figures (11 PNGs)
+│   └── reports/                          # Live SIMBAD + NASA NED discovery reports (Markdown)
 ├── openspec/                             # Spec-driven workflow artifacts
 ├── src/
 │   └── roman_lab/
-│       ├── __init__.py             # Public API exports (13 symbols)
-│       ├── mast_client.py          # MAST query, calibrated FITS download & AWS S3 streaming
-│       ├── image_pipeline.py       # memmap FITS loader, GPU asinh stretch & Lupton RGB
-│       ├── source_detector.py      # Background2D, DAOStarFinder & boundary-safe Cutout2D batches
-│       └── anomaly_detector.py     # Self-supervised PyTorch CAE & morphological anomaly ranking
+│       ├── __init__.py                   # Public API exports (28 symbols)
+│       ├── mast_client.py                # MAST query, calibrated FITS download & AWS S3 streaming
+│       ├── image_pipeline.py             # memmap FITS loader, GPU asinh stretch & Lupton RGB
+│       ├── source_detector.py            # Background2D, DAOStarFinder & boundary-safe Cutout2D
+│       ├── anomaly_detector.py           # Single-band PyTorch CAE & morphological anomaly ranking
+│       ├── multiband_detector.py         # Multi-band photometry, GroupNorm CAE, NMS & PCA manifold
+│       └── catalog_matcher.py            # WCS RA/Dec & live SIMBAD TAP + NASA NED cross-matching
 ├── scripts/
 │   ├── first_light_demo.py               # Real NASA JWST MIRI NGC 3132 RGB & cutout gallery demo
 │   ├── anomaly_hunt_demo.py              # Real-data PyTorch CAE anomaly hunt on NGC 3132 cutouts
 │   ├── smacs0723_deep_field_hunt.py      # Deep-field CAE hunt on SMACS 0723 with WCS RA/Dec output
-│   └── stephans_quintet_multiband_hunt.py # 3-channel MIRI CAE, ERR S/N photometry & latent manifold
-├── tests/                                # Fast offline pytest suite (synthetic FITS + MAST mocks + CAE)
+│   ├── stephans_quintet_multiband_hunt.py # 3-channel MIRI CAE, ERR S/N photometry & latent manifold
+│   └── deep_field_discovery_hunt.py      # Live SIMBAD + NASA NED discovery hunt on SMACS 0723
+├── tests/                                # Fast offline pytest suite (86 tests, mocked network APIs)
 └── notebooks/
-    └── colab_a100_runner.ipynb     # 5-stage Google Colab Pro A100 orchestrator notebook
+    └── colab_a100_runner.ipynb           # 5-stage Google Colab Pro A100 orchestrator notebook
 ```
 
 New to computational astrophysics? Start with the [Learning Guide](docs/LEARNING_GUIDE.md) for a jargon-free walkthrough of FITS files, `asinh` stretching, Lupton RGB composition, `Background2D`, `DAOStarFinder`, and PyTorch Convolutional Autoencoder anomaly hunting.
@@ -123,9 +127,12 @@ uv run python scripts/smacs0723_deep_field_hunt.py
 
 # Advanced 3-channel multi-band CAE, ERR-calibrated S/N photometry & latent manifold (Stephan's Quintet)
 uv run python scripts/stephans_quintet_multiband_hunt.py
+
+# Live SIMBAD (Harvard TAP) + NASA NED catalog cross-matching on SMACS 0723 Deep Field
+uv run python scripts/deep_field_discovery_hunt.py
 ```
 
-Outputs are written under `outputs/` (and curated scientific evidence figures are archived under `docs/figures/`).
+Outputs are written under `outputs/` (curated scientific evidence figures are archived under `docs/figures/`, and live discovery reports under `docs/reports/`).
 
 ---
 
@@ -133,7 +140,12 @@ Outputs are written under `outputs/` (and curated scientific evidence figures ar
 
 All figures below were generated end-to-end from calibrated NASA JWST Level 3 FITS mosaics streamed from STScI's public AWS S3 bucket (`stpubdata`) with zero training labels. Full walkthroughs and coordinates are documented in [docs/LEARNING_GUIDE.md](docs/LEARNING_GUIDE.md).
 
-### 1. Stephan's Quintet — 3-Channel MIRI CAE, `ERR`-Calibrated Photometry & 24D Latent Manifold
+### 1. Live SIMBAD + NASA NED Discovery Cross-Match (`SMACS 0723` Deep Field)
+*11.6 MP NIRCam `F356W` mosaic (`S/N >= 15`, 72 px spatial NMS) cross-matched live against SIMBAD TAP and NASA/IPAC NED within `2.5"` — 38.4 s total.* Confirms 5 high-redshift galaxies & gravitational lenses (including `G_Lens` at **$z = 3.230$** matched to `0.06"` and our giant lensing arc at **$z = 1.500$**) and flags 11 `UNCATALOGED CANDIDATE` patches ([full clickable report](docs/reports/smacs0723_discovery_report.md)):
+
+![SMACS 0723 Live SIMBAD + NASA NED Discovery Board](docs/figures/discovery_crossmatch_summary.png)
+
+### 2. Stephan's Quintet — 3-Channel MIRI CAE, `ERR`-Calibrated Photometry & 24D Latent Manifold
 *`F1500W` (15 µm, R) + `F1000W` (10 µm, G) + `F770W` (7.7 µm, B) — 14.15 s end-to-end on MPS.* Surfacing shock-excited molecular hydrogen ($H_2$ 9.66 µm) knots along the intergalactic shock front (`#3`, `#4`, `#12`), the surroundings of NGC 7319's 24M-$M_\odot$ Active Galactic Nucleus (`#1`, `#2`, `#5`), and a `S/N = 675` tidal starburst complex (`#7`):
 
 | Lupton False-Color RGB Anomaly Map | 24D Neural Latent Manifold vs. MIRI Color-Color Diagram |
@@ -142,14 +154,14 @@ All figures below were generated end-to-end from calibrated NASA JWST Level 3 FI
 
 ![Stephan's Quintet Multi-Band Diagnostics & SEDs](docs/figures/stephans_quintet_multiband_diagnostics.png)
 
-### 2. Webb's First Deep Field (`SMACS 0723`) — Unsupervised Lensing Arcs & Galaxy Mergers
+### 3. Webb's First Deep Field (`SMACS 0723`) — Unsupervised Lensing Arcs & Galaxy Mergers
 *11.6 MP (`2301 × 5062`) NIRCam `F356W` mosaic — 6,068 sources detected, 15 s on MPS.* Surfacing real gravitational lensing arcs (`#3`, `#5`) and an interacting galaxy merger with a curved tidal tail (`#15`) with WCS ICRS `(RA, Dec)` coordinates:
 
 | Annotated Deep-Field Anomaly Map | Top 16 Rare Morphologies with ICRS `(RA, Dec)` |
 | :---: | :---: |
 | ![SMACS 0723 Deep-Field Anomaly Map](docs/figures/smacs0723_deep_field_anomalies_map.png) | ![SMACS 0723 Top 16 Anomalies](docs/figures/smacs0723_top16_anomalies_grid.png) |
 
-### 3. NGC 3132 (Southern Ring Nebula) — First Light RGB & Background Spiral Galaxy Hunt
+### 4. NGC 3132 (Southern Ring Nebula) — First Light RGB & Background Spiral Galaxy Hunt
 *Three MIRI filters (`F1800W`, `F1280W`, `F770W`) — ~6–10 s on MPS.* Unsupervisedly ranking the edge-on background spiral galaxy photobombing NGC 3132 (`x=626, y=768`) as **Rank #2** out of 400 interior cutouts:
 
 | NGC 3132 Lupton Infrared RGB | PyTorch CAE Top Morphological Anomalies |

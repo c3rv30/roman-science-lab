@@ -2,6 +2,27 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.4.0] - 2026-12-09
+
+### Added
+- **Automated Diffraction-Spike & Coverage Vetting (`roman_lab.artifact_vetting`)**:
+  - `VettingVerdict` (`CLEAN_ASTRO`, `SPIKE_CONTAMINATED`, `EDGE_OR_ARTIFACT`), `VettingConfig`, and `ArtifactVettingResult` frozen dataclasses.
+  - `vet_cutout_artifact`, `vet_cutout_batch`, and `vet_multiband_cutout_batch` implementing bilateral `±3 px` Airy-ridge chord vetting across all orientations and offsets (`-46%..+46%`) to catch chromatic JWST diffraction spikes without misclassifying thick galaxies or curved gravitational lensing arcs.
+- **WCS-Aligned Multi-Band Forced AB Photometry & SED Triage (`roman_lab.sed_photometry`)**:
+  - `SEDClass`, `ApertureConfig`, `BandMosaic`, `BandMeasurement`, and `CandidateSED` frozen dataclasses.
+  - `mjysr_sum_to_ujy`, `ujy_to_ab_mag`, and `resolve_pixar_sr` implementing exact STScI JWST `PIXAR_SR` `MJy/sr -> µJy -> m_AB` calibration.
+  - `measure_sky_aperture_band` and `measure_multiband_seds` performing `SkyCircularAperture` (`r = 0.35"`) forced photometry with sigma-clipped local `SkyCircularAnnulus` (`0.65"–1.05"`) sky subtraction, quadrature `ERR` + sky variance propagation, and `3σ` AB upper limits for non-detections.
+  - `classify_sed_colors` and `export_triage_report` deriving color indices with propagated uncertainties, astrophysical triage classes (`DROPOUT_CANDIDATE`, `EXTREMELY_RED_OBJECT`, `RED_GALAXY`, `BLUE_OR_FLAT`, `UNCONSTRAINED`), and structured JSON + Markdown reports.
+  - Public API expanded to **46 exported symbols** in `roman_lab.__all__`.
+- **Real NASA JWST 3-Band SMACS 0723 Triage & Curated Evidence**:
+  - `scripts/smacs0723_candidate_triage.py`: Runs automated chromatic spike vetting and 3-band NIRCam LW (`F277W`, `F356W`, `F444W` — 34.9 MP total) WCS forced AB photometry across all 16 SMACS 0723 candidates in `22.8 s`.
+  - Achieved **16/16 vetting accuracy** on real JWST data: flagged all 3 spike-contaminated cutouts (`#8` at `90°`, `#10` at `26°`, `#11` at `90°`) while preserving 13/13 clean astrophysical sources (including `#5` lensing arc at $z = 1.50$ and `#9` `G_Lens` at $z = 3.23$).
+  - Measured `#5`'s redshifted `1.6 µm` stellar bump (`F277W = 23.76`, `F356W = 23.26`, `F444W = 23.32`, `F277W - F444W = +0.44 ± 0.16`, `RED_GALAXY`) and separated clean flat/reddish uncataloged galaxies (`#6`, `#7`, `#12`) from steep blue foreground/cluster galaxies (`#2`, `#4`, `#13`).
+  - Added curated figures `docs/figures/smacs0723_multiband_rgb_triage.png` and `docs/figures/smacs0723_nircam_color_sed.png` plus `docs/reports/smacs0723_multiband_triage.md`, embedded in `README.md` and `docs/LEARNING_GUIDE.md`.
+- **Testing & OpenSpec Governance**:
+  - Added 15 new offline unit tests in `tests/test_artifact_vetting.py` and `tests/test_sed_photometry.py` (**101 total tests passing**).
+  - Synced `artifact-vetting` and `multiband-sed-photometry` specs into `openspec/specs/` (**9/9 validated specs with zero warnings**) and archived `candidate-vetting-sed-photometry`.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

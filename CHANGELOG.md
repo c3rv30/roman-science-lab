@@ -2,6 +2,13 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.5.2] - 2026-12-09
+
+### Fixed
+- **Colab Stage 3 LW Drizzle-Drift Alignment (`notebooks/colab_a100_highz_hunter.ipynb`)**:
+  - Applied `align_multiband_arrays([f277.sci, f356.sci, f444.sci, f356.wht])` before co-adding `F356W + F444W`, extracting 64×64 cutouts, and composing the Lupton RGB image, resolving the 1-pixel JWST Level-3 drizzle shape mismatch (`F356W (2301, 5062)` vs `F444W (2301, 5061)`) while preserving exact `(0, 0)` pixel anchoring against `f356.header`.
+  - Enforced `align_multiband_arrays` usage in `tests/test_notebook.py`.
+
 ## [0.5.1] - 2026-12-09
 
 ### Fixed

@@ -202,5 +202,14 @@ Running [scripts/stephans_quintet_multiband_hunt.py](../scripts/stephans_quintet
 
 ![Stephan's Quintet 24D Latent Manifold vs. MIRI Color-Color Diagram](figures/stephans_quintet_latent_and_color_space.png)
 
+### 4.16. Phase 3: Live Astronomical Catalog Cross-Matching (`SIMBAD` + `NASA NED`)
+Finding rare morphologies is only half the scientific loop—the next step is asking: *"Has anyone already cataloged this object, and how far away is it?"* [src/roman_lab/catalog_matcher.py](../src/roman_lab/catalog_matcher.py) automates this directly from FITS WCS headers:
+1. **Resilient IVOA TAP + NASA NED dual lookup:** `query_simbad_cone` sends synchronous ADQL/JSON cone searches with automatic mirror fallback (`simbad.cfa.harvard.edu` → `simbad.cds.unistra.fr`), while `query_ned_cone` queries NASA/IPAC's Extragalactic Database (`astroquery.ipac.ned.Ned`) for faint high-redshift galaxies and gravitational lenses.
+2. **Real-data live discovery run on SMACS 0723 ([scripts/deep_field_discovery_hunt.py](../scripts/deep_field_discovery_hunt.py)):** Cross-matching the Top 16 spatially distinct (`72 px` NMS, `S/N ≥ 15`) unsupervised deep-field anomalies within a `2.5"` cone confirmed **5 high-redshift galaxies & gravitational lenses** (including `SMACS J0723-73:[MJR2023] 013.4`, a confirmed `G_Lens` at **$z = 3.23$** matched to `0.06"`, and our giant lensing arc at **$z = 1.50$**) and flagged **11 `UNCATALOGED CANDIDATE`** patches (including real uncataloged galaxies and pairs such as `#2`, `#10`, `#13`, and `#15`, alongside two real galaxies `#8` and `#11` crossed by JWST diffraction spikes).
+3. **Full clickable catalog report:** See [docs/reports/smacs0723_discovery_report.md](reports/smacs0723_discovery_report.md) for exact coordinates, redshifts, and direct ESASky/Aladin inspection links.
+
+![SMACS 0723 Live SIMBAD + NASA NED Discovery Board](figures/discovery_crossmatch_summary.png)
+
+
 
 

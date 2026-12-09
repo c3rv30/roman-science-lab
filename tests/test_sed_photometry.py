@@ -150,6 +150,54 @@ def test_non_detection_reports_three_sigma_ab_upper_limit() -> None:
     assert meas.upper_limit_ab_mag == pytest.approx(expected_limit)
 
 
+def test_annulus_background_matches_full_image_reference_on_edges_and_masks() -> None:
+    """Cutout-only annulus sky must equal the full-mosaic boolean-mask reference exactly."""
+    from astropy.stats import sigma_clipped_stats
+    from photutils.aperture import CircularAnnulus
+
+    from roman_lab.sed_photometry import _estimate_local_background
+
+    rng = np.random.default_rng(7)
+    sci = rng.normal(0.05, 0.01, size=(96, 128))
+    valid = np.ones_like(sci, dtype=bool)
+    valid[40:60, 10:30] = False  # masked coverage hole crossing an annulus
+    # Interior, masked-overlap, edge-clipped, and fully off-mosaic positions.
+    positions = [(64.0, 48.0), (20.0, 50.0), (2.0, 3.0), (500.0, 500.0)]
+    masks = CircularAnnulus(positions, r_in=6.0, r_out=11.0).to_mask(method="center")
+
+    for ann in masks:
+        image = ann.to_image(sci.shape)
+        ref_values = sci[(image > 0.0) & valid] if image is not None else np.array([])
+        med, std, n_pix = _estimate_local_background(sci, ann, ~valid, sigma_clip=3.0)
+        assert n_pix == ref_values.size
+        if ref_values.size >= 8:
+            _, ref_med, ref_std = sigma_clipped_stats(ref_values, sigma=3.0, maxiters=5)
+            assert med == pytest.approx(float(ref_med), rel=1e-12)
+            assert std == pytest.approx(float(ref_std), rel=1e-12)
+        else:
+            assert (med, std) == (0.0, 0.0)
+
+
+def test_sky_aperture_photometry_never_allocates_full_mosaic_images(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Per-source background must stay O(annulus area); 175 MP scans depend on it."""
+    from photutils.aperture import ApertureMask
+
+    def _forbidden(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("ApertureMask.to_image allocates a full mosaic per source")
+
+    monkeypatch.setattr(ApertureMask, "to_image", _forbidden)
+    ra_deg, dec_deg = 110.83237, -73.45447
+    hdr = _make_wcs_header(ra_deg, dec_deg, pixel_scale_arcsec=0.063, size=121)
+    sci, err, wht = _inject_point_source_ujy(size=121, pixel_scale_arcsec=0.063, total_flux_ujy=5.0)
+    meas = measure_sky_aperture_band(
+        BandMosaic("F444W", sci, hdr, err=err, wht=wht), [(ra_deg, dec_deg)]
+    )[0]
+    assert meas.is_detection
+    assert meas.flux_ujy == pytest.approx(5.0, rel=0.03)
+
+
 def test_classify_sed_colors_dropout_and_extremely_red_object() -> None:
     """Dropout and Extremely Red Object triage classes must follow physical color rules."""
     dropout_bands = {

@@ -163,3 +163,31 @@ def test_highz_hunter_notebook_packages_colab_zip_bundle() -> None:
     )
     assert "roman_science_lab_a100_results.zip" in all_code
     assert "allow_tf32" in all_code
+
+
+@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH])
+def test_colab_notebooks_unpack_tuple_returning_apis(nb_path: Path) -> None:
+    """Calls to 2-tuple returning APIs must unpack both elements to prevent runtime TypeErrors."""
+    tuple_apis = {
+        "project_latent_pca_2d": 2,
+        "train_cutout_autoencoder": 2,
+        "train_multiband_autoencoder": 2,
+    }
+    notebook = json.loads(nb_path.read_text(encoding="utf-8"))
+    for index, cell in enumerate(notebook["cells"]):
+        if cell["cell_type"] != "code":
+            continue
+        tree = ast.parse(_strip_ipython_magics("".join(cell["source"])))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Assign)
+                and isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Name)
+                and node.value.func.id in tuple_apis
+            ):
+                expected_len = tuple_apis[node.value.func.id]
+                target = node.targets[0]
+                assert isinstance(target, ast.Tuple) and len(target.elts) == expected_len, (
+                    f"{node.value.func.id} in {nb_path.name} cell {index} must unpack "
+                    f"{expected_len} values"
+                )

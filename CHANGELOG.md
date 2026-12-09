@@ -2,6 +2,19 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.5.1] - 2026-12-09
+
+### Fixed
+- **~60x Faster 6-Band Forced Aperture Photometry (`roman_lab.sed_photometry`)**:
+  - Replaced per-source full-mosaic `ApertureMask.to_image(sci.shape)` allocations inside `measure_sky_aperture_band` with cutout-only `ApertureMask.get_values(sci, mask=~valid_mask)`, cutting Stage 4 background estimation on `~47 MP` JWST NIRCam SW mosaics from `~113 ms/source` to `~1.9 ms/source` (`~40 min -> < 1 min` for 1,200 sources across 6 bands on Colab).
+- **Colab High-Redshift Hunter Notebook (`notebooks/colab_a100_highz_hunter.ipynb`)**:
+  - Fixed Stage 3 `TypeError` by unpacking `pca_xy, (pc1_var, pc2_var) = project_latent_pca_2d(...)` and annotating PCA axes with explained variance.
+  - Updated Stage 1 to always `git pull --ff-only` when re-running on a live Colab VM, check available RAM (`>= 12 GB`) + disk (`>= 15 GB`) under `FULL_6BAND_GPU`, scale `CAE_BATCH_SIZE` by VRAM, silence repetitive `FITSFixedWarning` notices, and print per-stage/total wall-clock timing.
+  - Hardened Stage 7 against off-chip SW cutouts, missing band keys in `model_fluxes_ujy`, and non-web Colab backends (such as PyCharm's Colab plugin) during `files.download`.
+- **Developer Environment & Regression Tests**:
+  - Added `ipykernel` to the `dev` dependency group in `pyproject.toml`.
+  - Added regression tests in `tests/test_sed_photometry.py` and `tests/test_notebook.py` (**115 total tests passing**).
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

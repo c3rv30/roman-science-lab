@@ -1,14 +1,21 @@
-"""Validation tests for notebooks/colab_a100_runner.ipynb structure and syntax."""
+"""Validation tests for Google Colab Pro (NVIDIA A100) notebooks structure, syntax, and APIs."""
+
+from __future__ import annotations
 
 import ast
+import inspect
 import json
 from pathlib import Path
 
+import pytest
+
 import roman_lab
 
-NOTEBOOK_PATH = Path(__file__).resolve().parents[1] / "notebooks" / "colab_a100_runner.ipynb"
+NOTEBOOKS_DIR = Path(__file__).resolve().parents[1] / "notebooks"
+RUNNER_NB_PATH = NOTEBOOKS_DIR / "colab_a100_runner.ipynb"
+HIGHZ_NB_PATH = NOTEBOOKS_DIR / "colab_a100_highz_hunter.ipynb"
 
-EXPECTED_PUBLIC_SYMBOLS: tuple[str, ...] = (
+RUNNER_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "get_device",
     "search_roman_observations",
     "download_science_fits",
@@ -17,6 +24,39 @@ EXPECTED_PUBLIC_SYMBOLS: tuple[str, ...] = (
     "compose_false_color_rgb",
     "detect_astronomical_sources",
     "extract_cutouts",
+    "train_cutout_autoencoder",
+    "score_cutout_anomalies",
+    "vet_cutout_batch",
+    "measure_multiband_seds",
+    "estimate_photoz_batch",
+    "pixels_to_sky_coords",
+    "crossmatch_candidates",
+    "export_candidates_report",
+    "export_triage_report",
+)
+
+HIGHZ_EXPECTED_SYMBOLS: tuple[str, ...] = (
+    "get_device",
+    "BandMosaic",
+    "index_remote_fits",
+    "stream_remote_band_submosaic",
+    "compose_false_color_rgb",
+    "detect_astronomical_sources",
+    "extract_cutouts",
+    "preprocess_multiband_cutouts",
+    "train_multiband_autoencoder",
+    "score_multiband_anomalies",
+    "project_latent_pca_2d",
+    "ApertureConfig",
+    "VettingVerdict",
+    "vet_multiband_cutout_batch",
+    "measure_multiband_seds",
+    "PhotoZConfig",
+    "SEDClass",
+    "estimate_photoz_batch",
+    "crossmatch_candidates",
+    "export_candidates_report",
+    "export_triage_report",
 )
 
 
@@ -33,40 +73,93 @@ def _strip_ipython_magics(source: str) -> str:
     return "\n".join(cleaned_lines)
 
 
-def test_colab_notebook_is_valid_nbformat_v4_with_expected_stages() -> None:
-    assert NOTEBOOK_PATH.is_file(), f"Notebook missing at {NOTEBOOK_PATH}"
-    notebook = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
+@pytest.mark.parametrize(
+    ("nb_path", "min_code_cells", "min_md_cells"),
+    [
+        (RUNNER_NB_PATH, 8, 8),
+        (HIGHZ_NB_PATH, 8, 8),
+    ],
+)
+def test_colab_notebooks_are_valid_nbformat_v4_with_a100_gpu_metadata(
+    nb_path: Path, min_code_cells: int, min_md_cells: int
+) -> None:
+    assert nb_path.is_file(), f"Notebook missing at {nb_path}"
+    notebook = json.loads(nb_path.read_text(encoding="utf-8"))
 
     assert notebook["nbformat"] == 4
+    assert notebook["metadata"].get("accelerator") == "GPU"
+    assert notebook["metadata"].get("colab", {}).get("gpuType") == "A100"
     assert isinstance(notebook["cells"], list)
 
     code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
     markdown_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "markdown"]
 
-    assert len(code_cells) >= 5
-    assert len(markdown_cells) >= 5
+    assert len(code_cells) >= min_code_cells
+    assert len(markdown_cells) >= min_md_cells
+
+    for cell in code_cells:
+        assert cell.get("execution_count") is None
+        assert cell.get("outputs") == []
 
 
-def test_colab_notebook_code_cells_compile_cleanly() -> None:
-    notebook = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH])
+def test_colab_notebooks_code_cells_compile_and_match_call_signatures(nb_path: Path) -> None:
+    notebook = json.loads(nb_path.read_text(encoding="utf-8"))
     code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
+    exported = set(roman_lab.__all__)
 
     for index, cell in enumerate(code_cells):
         raw_source = "".join(cell["source"])
         python_source = _strip_ipython_magics(raw_source)
         try:
-            ast.parse(python_source)
+            tree = ast.parse(python_source)
         except SyntaxError as exc:
-            raise AssertionError(f"Syntax error in code cell {index}: {exc}") from exc
+            raise AssertionError(
+                f"Syntax error in {nb_path.name} code cell {index}: {exc}"
+            ) from exc
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                fn_name = node.func.id
+                if fn_name in exported:
+                    target = getattr(roman_lab, fn_name)
+                    sig = inspect.signature(target)
+                    pos_args = [object() for a in node.args if not isinstance(a, ast.Starred)]
+                    kw_args = {kw.arg: object() for kw in node.keywords if kw.arg is not None}
+                    try:
+                        sig.bind(*pos_args, **kw_args)
+                    except TypeError as exc:
+                        raise AssertionError(
+                            f"Signature mismatch calling {fn_name} in {nb_path.name} "
+                            f"cell {index}: {exc}"
+                        ) from exc
 
 
-def test_colab_notebook_references_valid_roman_lab_public_api() -> None:
-    notebook = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
+@pytest.mark.parametrize(
+    ("nb_path", "expected_symbols"),
+    [
+        (RUNNER_NB_PATH, RUNNER_EXPECTED_SYMBOLS),
+        (HIGHZ_NB_PATH, HIGHZ_EXPECTED_SYMBOLS),
+    ],
+)
+def test_colab_notebooks_reference_valid_roman_lab_public_api(
+    nb_path: Path, expected_symbols: tuple[str, ...]
+) -> None:
+    notebook = json.loads(nb_path.read_text(encoding="utf-8"))
     all_code = "\n".join(
         "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"
     )
 
-    for symbol in EXPECTED_PUBLIC_SYMBOLS:
-        assert symbol in all_code, f"Expected symbol {symbol!r} not used in Colab notebook"
+    for symbol in expected_symbols:
+        assert symbol in all_code, f"Expected symbol {symbol!r} not used in {nb_path.name}"
         assert symbol in roman_lab.__all__, f"{symbol!r} missing from roman_lab.__all__"
         assert hasattr(roman_lab, symbol), f"{symbol!r} not exported by roman_lab"
+
+
+def test_highz_hunter_notebook_packages_colab_zip_bundle() -> None:
+    notebook = json.loads(HIGHZ_NB_PATH.read_text(encoding="utf-8"))
+    all_code = "\n".join(
+        "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"
+    )
+    assert "roman_science_lab_a100_results.zip" in all_code
+    assert "allow_tf32" in all_code

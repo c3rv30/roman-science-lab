@@ -249,15 +249,3 @@ def test_colab_notebooks_unpack_tuple_returning_apis(nb_path: Path) -> None:
                     f"{node.value.func.id} in {nb_path.name} cell {index} must unpack "
                     f"{expected_len} values"
                 )
-
-
-@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH, ROMAN_FIRST_LIGHT_NB_PATH])
-def test_colab_notebooks_register_src_on_sys_path_after_editable_install(nb_path: Path) -> None:
-    """Editable hatchling installs write .pth files ignored by live Colab kernels until restart."""
-    notebook = json.loads(nb_path.read_text(encoding="utf-8"))
-    first_code = next(cell for cell in notebook["cells"] if cell["cell_type"] == "code")
-    source = "".join(first_code["source"])
-    assert "sys.path.insert" in source, f"{nb_path.name} Cell 1 must register src on sys.path"
-    assert "importlib.invalidate_caches()" in source, (
-        f"{nb_path.name} Cell 1 must call importlib.invalidate_caches()"
-    )

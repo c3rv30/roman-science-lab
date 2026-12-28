@@ -16,6 +16,10 @@ dependencies = [
     "matplotlib>=3.9.0",
     "scikit-image>=0.24.0",
     "torch>=2.3.0",
+    "roman-datamodels>=1.0.0",
+    "asdf>=4.0.0",
+    "gwcs>=0.24.0",
+    "pyarrow>=18.0.0",
 ]
 
 [dependency-groups]

@@ -25,3 +25,10 @@ The system SHALL provide a valid nbformat v4 Jupyter notebook at `notebooks/cola
 #### Scenario: High-z Colab notebook validity, compilation, and public API conformance
 - **WHEN** `notebooks/colab_a100_highz_hunter.ipynb` is parsed as JSON and its Python cells are stripped of IPython magics
 - **THEN** every code cell compiles cleanly under `ast.parse`, conforms to nbformat v4, references valid `roman_lab.__all__` symbols (including multi-band CAE, artifact vetting, forced sky-aperture AB photometry, `photo-z` estimation, and live SIMBAD/NED cross-matching), and packages generated figures and reports into an exportable ZIP archive
+
+### Requirement: Roman WFI First-Light Colab A100 discovery notebook
+The system SHALL provide a valid nbformat v4 Jupyter notebook at `notebooks/colab_a100_roman_first_light.ipynb` written in English that ingests real public Nancy Grace Roman WFI Level-3 ASDF skycells and Level-4 Parquet catalogs from STScI AWS S3, runs GPU Lupton RGB composition, multi-band CAE anomaly detection, vectorized spike vetting, forced AB photometry calibration audits, Bayesian `photo-z`, and live NED/SIMBAD cross-matching.
+
+#### Scenario: Roman First-Light Colab notebook compiles and validates against public APIs
+- **WHEN** `notebooks/colab_a100_roman_first_light.ipynb` is parsed as JSON and validated by `tests/test_notebook.py`
+- **THEN** it conforms to nbformat v4 with A100 GPU metadata, every cell compiles cleanly with matching `roman_lab` call signatures and tuple unpacking, and Stage 7 exports a ZIP evidence archive

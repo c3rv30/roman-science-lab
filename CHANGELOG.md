@@ -2,6 +2,23 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.6.0] - 2026-12-28
+
+### Added
+- **Native Nancy Grace Roman Space Telescope (WFI) ASDF, GWCS, S3 & L4 Parquet Ingestion (`roman_lab.roman_asdf`)**:
+  - Added official STScI dependencies (`roman-datamodels`, `asdf`, `gwcs`, `pyarrow`) and 8 new public API symbols (`RomanProductInfo`, `RomanCatalogSource`, `gwcs_to_fits_header`, `load_roman_asdf_band`, `list_roman_s3_products`, `download_roman_skycell`, `load_roman_parquet_catalog`, `crossmatch_roman_l4_catalog`), expanding `roman_lab.__all__` to **65 exported symbols**.
+  - Converts Roman `gwcs.WCS` models into FITS-SIP headers (`1.3e-9 arcsec` fidelity on tangent-plane L3 skycells) with exact `PIXAR_SR` so all downstream forced photometry, anomaly detection, and Bayesian `photo-z` engines run seamlessly on native Roman L3 (`_coadd.asdf`) and L2 (`_cal.asdf`) files.
+- **Real 5-Band Roman WFI First Light on Abell 3128 (`scripts/roman_abell3128_first_light.py`)**:
+  - Ingested all 5 co-aligned Level-3 Roman ASDF bands (`F062`, `F106`, `F146`, `F158`, `F213`, `5000 x 5000 px` = **125.0 MP**) for Program `1061` (`CAR 169.3`), skycell `054m53x61y62`, completing end-to-end in **`53.0 s`** on Apple Silicon `mps`.
+  - Validated independent `MJy/sr -> µJy -> m_AB` aperture photometry against NASA/STScI's official Level-4 `romancal 1.2.0` Parquet catalog (`6,281` sources) across **480 matched objects** (`15–24 mag AB`): **`Median Δm = +0.175 mag`, `σ_MAD = 0.098 mag`**.
+  - Rejected **22 real 6-vane Roman diffraction spikes** in `11.8 s`, surfaced a double parallel lensing/tidal arc (`#2`), an uncataloged BCG-halo cluster-redshift compact system (`#1`, `z_phot = 0.05`), an uncataloged edge-on Extremely Red Object (`#9`, `F062 - F213 = +3.57 mag`), and **2 complete `F062` optical-dropout galaxies (`F062 > 28.5 -> F213 = 22.73 / 23.57 mag AB`)**.
+  - Archived `docs/figures/roman_abell3128_first_light_rgb.png`, `docs/figures/roman_abell3128_top12_gallery_sed.png`, `docs/figures/roman_abell3128_calibration_diagnostics.png`, and `docs/reports/roman_abell3128_first_light.md`.
+- **Google Colab Pro (A100) Roman WFI First-Light Explorer (`notebooks/colab_a100_roman_first_light.ipynb`)**:
+  - 7-stage notebook with 1-line presets for live public Roman S3 First-Light skycells (`ABELL_3128` 5-band, `FORNAX_A` 4-band, `CARINA` 4-band), official L4 Parquet calibration audit, GPU CAE anomaly hunting, Bayesian `photo-z`, live NED/SIMBAD cross-matching, and `/content/roman_wfi_first_light_results.zip` export.
+- **Testing & OpenSpec Governance**:
+  - Added offline tests in `tests/test_roman_asdf.py` and expanded `tests/test_notebook.py` (**124 total tests passing in `5.7 s`**).
+  - Added `openspec/specs/roman-asdf-ingestion/spec.md` and updated `openspec/specs/colab-a100-orchestration/spec.md` (**11/11 validated specs with zero warnings**).
+
 ## [0.5.3] - 2026-12-09
 
 ### Performance & UX

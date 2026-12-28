@@ -2,6 +2,24 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.7.0] - 2026-12-28
+
+### Added
+- **Forensic Discovery Verification Engine (`roman_lab.verification`)**:
+  - Added 25 new public API symbols (`VerificationVerdict`, `VerificationConfig`, `L3ForensicPlanes`, `L3ForensicMetrics`, `L2WCSMetadata`, `L2ExposureCheck`, `L2ProvenanceAudit`, `DeepSurveyMatch`, `DeepSurveyQueryResult`, `HistoricalCutoutResult`, `CandidateVerificationDossier`, `decode_context_members`, `decode_roman_dq_flags`, `audit_l3_variance_psf`, `select_diverse_l2_members`, `measure_l2_exposure_cutout`, `parse_vizier_asu_tsv`, `measure_historical_optical_cutout`, `synthesize_verification_verdict`, `load_l3_forensic_planes`, `fetch_l2_wcs_metadata`, `audit_l2_exposures_for_candidate`, `query_deep_surveys`, `fetch_legacy_survey_cutout`, `export_verification_dossier`), expanding `roman_lab.__all__` to **90 exported symbols**.
+  - **Pillar 1 — L3 Variance & Sub-PSF Forensics**: Computes local `var_poisson / bg_median`, `variance_to_flux_excess`, `3x3 / 7x7` peak concentration, and zero-network `dm.context` multi-plane `uint32` bitmask decoding against `meta.resample.members`.
+  - **Pillar 2 — L2 Multi-Dither & `DQ == 0` Provenance Audit**: Pre-inspects `~50 KB` `*_wcs.asdf` sidecars on STScI S3 (`wcs_l2`, detector SCA, `start_time`), selects detector- and dither-diverse `*_cal.asdf` exposures, and verifies per-exposure SNR plus `roman_datamodels.dqflags.pixel` bitmasks.
+  - **Pillar 3 — Resilient Deep Multi-Survey Cross-Matching**: Queries **DES DR2**, **Gaia DR3**, **CatWISE2020**, and **VHS DR5** via VizieR ASU-TSV with mirror fallback (`vizier.cfa.harvard.edu`, `vizier.cds.unistra.fr`), ESA Gaia Archive TAP fallback, and graceful partial-outage recording.
+  - **Pillar 4 — ~10-Year Historical Optical Cutout Comparison & Verdict Synthesis**: Fetches/caches Legacy Surveys DR10 (`~2014–2019` DECam `g, r, i, z`) FITS cubes and RGB cutouts, synthesizes auditable verdicts (`VERIFIED_ASTRO`, `ARTIFACT_COSMIC_RAY`, `ARTIFACT_SINGLE_EXPOSURE`, `TRANSIENT_OR_MOVER_CANDIDATE`, `INCONCLUSIVE`), and exports JSON + Markdown dossiers.
+- **Live Abell 3128 Forensic Verification Audit (`scripts/roman_abell3128_verification.py`)**:
+  - Audited 8 priority real Roman WFI Abell 3128 targets (`7` astrophysical candidates + `1` negative control) with **8/8 accurate verdicts** and zero upstream survey errors:
+    - Caught negative control `Colab L4 #1` red-handed as **`ARTIFACT_COSMIC_RAY`** (`119.0x` L3 `var_poisson` spike, `v/f = 72.41x`, `center_dq = 2048 [HOT]` on `WFI01 #0001`, `0/4` clean L2 detections across `WFI02/WFI04/WFI05`, `DR10 SNR = -1.27`).
+    - Confirmed all **7/7 genuine astrophysical systems** (`VERIFIED_ASTRO`) across independent `DQ == 0` Roman dithers (`Arc #2`, `ERO #9`, `F062 Dropout #1` resolved via CatWISE2020 `0.77"` `W1 - W2 = +0.92 mag`, compact optically-dark `F062 Dropout #2` at `13.3–16.2σ` across `WFI01/WFI02/WFI05` with `DR10 SNR = -0.06`, and uncataloged Colab L4 galaxies `#2`, `#3`, `#4`).
+  - Archived visually audited publication figures `docs/figures/roman_abell3128_forensic_l2_proof.png`, `docs/figures/roman_abell3128_forensic_10yr_baseline.png`, and `docs/reports/roman_abell3128_verification.md`.
+- **Testing & OpenSpec Governance**:
+  - Added 16 fast offline unit tests in `tests/test_verification.py` (**140 total tests passing**).
+  - Synced `openspec/specs/discovery-verification/spec.md` (**12/12 validated specs with zero warnings**).
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

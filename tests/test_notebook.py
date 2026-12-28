@@ -61,6 +61,14 @@ ROMAN_FIRST_LIGHT_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "crossmatch_candidates",
     "export_candidates_report",
     "export_triage_report",
+    "VerificationConfig",
+    "VerificationVerdict",
+    "load_l3_forensic_planes",
+    "audit_l3_variance_psf",
+    "query_deep_surveys",
+    "fetch_legacy_survey_cutout",
+    "synthesize_verification_verdict",
+    "export_verification_dossier",
 )
 
 HIGHZ_EXPECTED_SYMBOLS: tuple[str, ...] = (
@@ -80,33 +88,6 @@ HIGHZ_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "VettingVerdict",
     "vet_multiband_cutout_batch",
     "measure_multiband_seds",
-    "PhotoZConfig",
-    "SEDClass",
-    "estimate_photoz_batch",
-    "crossmatch_candidates",
-    "export_candidates_report",
-    "export_triage_report",
-)
-
-ROMAN_FIRST_LIGHT_EXPECTED_SYMBOLS: tuple[str, ...] = (
-    "get_device",
-    "download_roman_skycell",
-    "list_roman_s3_products",
-    "load_roman_asdf_band",
-    "load_roman_parquet_catalog",
-    "compose_false_color_rgb",
-    "detect_astronomical_sources",
-    "extract_cutouts",
-    "preprocess_multiband_cutouts",
-    "train_multiband_autoencoder",
-    "score_multiband_anomalies",
-    "project_latent_pca_2d",
-    "select_spatially_distinct_indices",
-    "ApertureConfig",
-    "VettingVerdict",
-    "vet_multiband_cutout_batch",
-    "measure_multiband_seds",
-    "crossmatch_roman_l4_catalog",
     "PhotoZConfig",
     "SEDClass",
     "estimate_photoz_batch",
@@ -221,6 +202,18 @@ def test_highz_hunter_notebook_packages_colab_zip_bundle() -> None:
     )
     assert "roman_science_lab_a100_results.zip" in all_code
     assert "allow_tf32" in all_code
+
+
+def test_roman_first_light_notebook_includes_curated_presets_and_forensics() -> None:
+    notebook = json.loads(ROMAN_FIRST_LIGHT_NB_PATH.read_text(encoding="utf-8"))
+    all_code = "\n".join(
+        "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"
+    )
+    for preset in ("FORNAX_A", "FORNAX_NGC1317", "CARINA", "CARINA_RIDGE", "ABELL_3128"):
+        assert f'"{preset}"' in all_code
+    for skycell in ("052m38x61y36", "052m38x62y37", "160m57x30y44", "160m57x31y45"):
+        assert skycell in all_code
+    assert "roman_first_light_forensic_dossier.json" in all_code
 
 
 @pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH, ROMAN_FIRST_LIGHT_NB_PATH])

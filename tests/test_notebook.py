@@ -14,6 +14,7 @@ import roman_lab
 NOTEBOOKS_DIR = Path(__file__).resolve().parents[1] / "notebooks"
 RUNNER_NB_PATH = NOTEBOOKS_DIR / "colab_a100_runner.ipynb"
 HIGHZ_NB_PATH = NOTEBOOKS_DIR / "colab_a100_highz_hunter.ipynb"
+ROMAN_FIRST_LIGHT_NB_PATH = NOTEBOOKS_DIR / "colab_a100_roman_first_light.ipynb"
 
 RUNNER_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "get_device",
@@ -30,6 +31,33 @@ RUNNER_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "measure_multiband_seds",
     "estimate_photoz_batch",
     "pixels_to_sky_coords",
+    "crossmatch_candidates",
+    "export_candidates_report",
+    "export_triage_report",
+)
+
+ROMAN_FIRST_LIGHT_EXPECTED_SYMBOLS: tuple[str, ...] = (
+    "get_device",
+    "download_roman_skycell",
+    "list_roman_s3_products",
+    "load_roman_asdf_band",
+    "load_roman_parquet_catalog",
+    "compose_false_color_rgb",
+    "detect_astronomical_sources",
+    "extract_cutouts",
+    "preprocess_multiband_cutouts",
+    "train_multiband_autoencoder",
+    "score_multiband_anomalies",
+    "project_latent_pca_2d",
+    "select_spatially_distinct_indices",
+    "ApertureConfig",
+    "VettingVerdict",
+    "vet_multiband_cutout_batch",
+    "measure_multiband_seds",
+    "crossmatch_roman_l4_catalog",
+    "PhotoZConfig",
+    "SEDClass",
+    "estimate_photoz_batch",
     "crossmatch_candidates",
     "export_candidates_report",
     "export_triage_report",
@@ -60,6 +88,33 @@ HIGHZ_EXPECTED_SYMBOLS: tuple[str, ...] = (
     "export_triage_report",
 )
 
+ROMAN_FIRST_LIGHT_EXPECTED_SYMBOLS: tuple[str, ...] = (
+    "get_device",
+    "download_roman_skycell",
+    "list_roman_s3_products",
+    "load_roman_asdf_band",
+    "load_roman_parquet_catalog",
+    "compose_false_color_rgb",
+    "detect_astronomical_sources",
+    "extract_cutouts",
+    "preprocess_multiband_cutouts",
+    "train_multiband_autoencoder",
+    "score_multiband_anomalies",
+    "project_latent_pca_2d",
+    "select_spatially_distinct_indices",
+    "ApertureConfig",
+    "VettingVerdict",
+    "vet_multiband_cutout_batch",
+    "measure_multiband_seds",
+    "crossmatch_roman_l4_catalog",
+    "PhotoZConfig",
+    "SEDClass",
+    "estimate_photoz_batch",
+    "crossmatch_candidates",
+    "export_candidates_report",
+    "export_triage_report",
+)
+
 
 def _strip_ipython_magics(source: str) -> str:
     """Replace IPython magic/shell lines with placeholders for ``ast.parse`` validation."""
@@ -79,6 +134,7 @@ def _strip_ipython_magics(source: str) -> str:
     [
         (RUNNER_NB_PATH, 8, 8),
         (HIGHZ_NB_PATH, 8, 8),
+        (ROMAN_FIRST_LIGHT_NB_PATH, 8, 8),
     ],
 )
 def test_colab_notebooks_are_valid_nbformat_v4_with_a100_gpu_metadata(
@@ -103,7 +159,7 @@ def test_colab_notebooks_are_valid_nbformat_v4_with_a100_gpu_metadata(
         assert cell.get("outputs") == []
 
 
-@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH])
+@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH, ROMAN_FIRST_LIGHT_NB_PATH])
 def test_colab_notebooks_code_cells_compile_and_match_call_signatures(nb_path: Path) -> None:
     notebook = json.loads(nb_path.read_text(encoding="utf-8"))
     code_cells = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
@@ -141,6 +197,7 @@ def test_colab_notebooks_code_cells_compile_and_match_call_signatures(nb_path: P
     [
         (RUNNER_NB_PATH, RUNNER_EXPECTED_SYMBOLS),
         (HIGHZ_NB_PATH, HIGHZ_EXPECTED_SYMBOLS),
+        (ROMAN_FIRST_LIGHT_NB_PATH, ROMAN_FIRST_LIGHT_EXPECTED_SYMBOLS),
     ],
 )
 def test_colab_notebooks_reference_valid_roman_lab_public_api(
@@ -166,7 +223,7 @@ def test_highz_hunter_notebook_packages_colab_zip_bundle() -> None:
     assert "allow_tf32" in all_code
 
 
-@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH])
+@pytest.mark.parametrize("nb_path", [RUNNER_NB_PATH, HIGHZ_NB_PATH, ROMAN_FIRST_LIGHT_NB_PATH])
 def test_colab_notebooks_unpack_tuple_returning_apis(nb_path: Path) -> None:
     """Calls to 2-tuple returning APIs must unpack both elements to prevent runtime TypeErrors."""
     tuple_apis = {

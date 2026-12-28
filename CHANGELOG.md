@@ -2,6 +2,14 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.6.1] - 2026-12-28
+
+### Fixed
+- **Zero-Restart Google Colab Editable Install (`notebooks/colab_a100_*.ipynb`)**:
+  - Replaced silent `%pip install -q -e .` with fail-fast `subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", "."], check=True)`, registered `/content/roman-science-lab/src` directly on `sys.path`, and called `importlib.invalidate_caches()` + `importlib.import_module("roman_lab")` in Cell 1 across all 3 Colab notebooks so `hatchling` `.pth` editable installs import immediately in a live kernel without requiring a session restart.
+  - Upgraded the `CARINA` preset in `notebooks/colab_a100_roman_first_light.ipynb` to all **8 Roman WFI filters** (`F062`–`F213`, `200 MP`) and switched Stage 7 dossier RGB stamps to locally normalized per-cutout RGB to preserve contrast inside bright cluster/nebula halos.
+  - Added regression tests across all 3 notebooks in `tests/test_notebook.py` (**127 total tests passing**).
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

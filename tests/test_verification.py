@@ -646,6 +646,31 @@ def test_verdict_synthesis_all_branches_and_dossier_export(tmp_path: Path) -> No
     )
     assert d_single.verdict == VerificationVerdict.ARTIFACT_SINGLE_EXPOSURE
 
+    # Single-exposure 0/1 clean HOT pixel MUST be rejected as ARTIFACT_COSMIC_RAY even with 2 bands!
+    l2_single_hot = L2ProvenanceAudit(
+        band="F062",
+        n_total_contributing=1,
+        n_checked_exposures=1,
+        n_clean_detections=0,
+        n_flagged_exposures=1,
+        unique_detectors=("WFI18",),
+        is_multi_exposure_confirmed=False,
+        checks=(_l2_check(False, cr_dq=True),),
+        note="Only 0/1 clean DQ=0 L2 detections (flagged=1)",
+    )
+    d_single_hot = synthesize_verification_verdict(
+        "hot_wfi18",
+        150.1404,
+        1.7754,
+        l3_metrics=l3_clean,
+        l2_audit=l2_single_hot,
+        deep_surveys=empty_surveys,
+        historical_optical=hist_absent,
+        roman_f062_ab_mag=21.97,
+        n_roman_bands_detected=2,
+    )
+    assert d_single_hot.verdict == VerificationVerdict.ARTIFACT_COSMIC_RAY
+
     d_astro = synthesize_verification_verdict(
         "arc2",
         52.73474,

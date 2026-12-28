@@ -995,8 +995,9 @@ def synthesize_verification_verdict(
     """
     cfg = config if config is not None else VerificationConfig()
 
-    l2_checked = (
-        l2_audit is not None and l2_audit.n_checked_exposures >= cfg.min_clean_l2_detections
+    l2_checked = l2_audit is not None and (
+        l2_audit.n_checked_exposures >= cfg.min_clean_l2_detections
+        or (l2_audit.n_checked_exposures >= 1 and l2_audit.n_clean_detections == 0)
     )
     l2_confirmed = l2_audit is not None and l2_audit.is_multi_exposure_confirmed
     l3_var_spike = l3_metrics is not None and l3_metrics.is_variance_spike

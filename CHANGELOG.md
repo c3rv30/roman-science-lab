@@ -2,6 +2,26 @@
 
 All notable changes to `roman-science-lab` are documented in this file.
 
+## [0.8.0] - 2026-12-28
+
+### Added
+- **Scalable Multi-Skycell Transient, Supernova & High-Proper-Motion Discovery Hunter (`roman_lab.transient_hunter`)**:
+  - Added 22 new public API symbols (`DiscoveryClass`, `HuntConfig`, `RichL4Source`, `DualBandL4Pair`, `ReferenceCatalogSource`, `SkyBotMatch`, `L2DriftResult`, `TransientCandidate`, `SkycellHuntSummary`, `filter_compact_l4_sources`, `match_dual_band_l4_sources`, `classify_skycell_orphans`, `parse_bulk_reference_tsv`, `parse_skybot_response`, `measure_l2_astrometric_drift`, `load_rich_roman_l4_parquet`, `discover_paired_l4_skycells`, `fetch_bulk_skycell_reference`, `query_skybot_cone`, `hunt_skycell_transients`, `escalate_candidates_to_forensics`, `export_hunt_dossier`), expanding `roman_lab.__all__` to **112 exported symbols**.
+  - **Dual-Band L4 Mining & Sub-PSF Quality Filtering**: Reads full 80-column STScI `romancal 1.2.0` Parquet catalogs (and minimal schemas), enforces calibrated `min_fwhm_px = 0.35`, finite `aper04_flux`, clean flags, and `F062 <-> F158 <= 0.35"` KD-tree coincidence before issuing network requests.
+  - **Bulk Per-Skycell Reference Matching (`~1,000x` speedup)**: Automatically queries **DES DR2** (`Dec < -30°`) or **Pan-STARRS DR1** (`Dec >= -30°`) paired with **Gaia DR3** over an entire `3.4'` skycell in one VizieR CfA call, then classifies Roman-only orphans into `SUPERNOVA_CANDIDATE`, `HIGH_PM_MOVER_CANDIDATE` (vanished `~2015` blink-dipole partner), or `ORPHAN_OPTICAL_TRANSIENT`.
+  - **Solar System Screening & Two-Tier Phase 7 Forensics**: Integrates **IMCCE SkyBoT** cone searches (`HTTP 204` & timeout safe), L2 inter-exposure astrometric drift measurement (`measure_l2_astrometric_drift`), Tier-1 Legacy Surveys DR10 `~2015` blink checks, and Tier-2 exact-visit Roman L3 `var_poisson` + L2 `DQ == 0` provenance verification.
+- **Live 100-Skycell Multi-Program Discovery Hunt (`scripts/roman_transient_hunt.py`)**:
+  - Scanned **100 paired `F062 + F158` Roman skycells (`~0.59 deg²`)** across **Abell 3128 (`PID 1061`)**, **Fornax A (`PID 1060`)**, **COSMOS (`PID 1049`)**, and **DES-6Band (`PID 1062`)**, mining **`576,820`** Roman sources against **`108,146`** bulk reference objects down to **`117`** bulk orphans — all **`117/117`** verified as historical sources (`0` false positives!).
+  - Blindly recovered real high-proper-motion ultracool star **`P1049_149p03x29y45_L9` (`Gaia DR3 3836369311111664128`, `F062 = 18.33`, `F062 - F158 = +3.19`)** via its `2.23"` blink dipole, matching Gaia DR3 astrometry (`μ = 206.16 mas/yr`, predicted `10.86`-yr shift `2.24"`) to `< 0.02"`.
+  - Exposed and archived two systematic `romancal 1.2.0` detector leaks surviving naive dual-band L4 flags: cross-hemisphere permanent `HOT` pixel **`WFI18 (2317, 1052)` (`DQ = 2048`)** and dead/saturated snowball ring **`WFI18 (1515, 3459)` (`var_poisson = 67,275x`)**.
+  - Archived visually audited publication figures `docs/figures/roman_transient_hunt_funnel.png` and `docs/figures/roman_transient_hunt_blink_board.png` plus `docs/reports/roman_transient_hunt.md`.
+- **Testing & OpenSpec Governance**:
+  - Added 9 comprehensive offline unit tests in `tests/test_transient_hunter.py` plus single-exposure `0/1` `HOT`-pixel regression coverage in `tests/test_verification.py` (**150 total tests passing**).
+  - Synced `openspec/specs/transient-mover-hunting/spec.md` (**13/13 validated specs with zero warnings**).
+
+### Fixed
+- **Single-Exposure `0/1` `HOT`-Pixel Rejection (`roman_lab.verification.synthesize_verification_verdict`)**: Strictly rejects candidates with `n_checked_exposures >= 1` and `n_clean_detections == 0` as `ARTIFACT_COSMIC_RAY` (when `DQ` flags or L3 variance spikes exist) or `ARTIFACT_SINGLE_EXPOSURE`, preventing 1-exposure-deep edge-strip `HOT` pixels from slipping through as `TRANSIENT_OR_MOVER_CANDIDATE`.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
